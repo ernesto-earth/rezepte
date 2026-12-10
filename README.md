@@ -2,9 +2,10 @@
 
 Ernestos Rezeptsammlung als Website: **http://heger.earth/rezepte/**
 
-Dieser Ordner ist die einzige Quelle des Projekts. Alles, was man zum Neuaufsetzen braucht, liegt hier.
-Das GitHub-Repo `ernesto-earth/rezepte` ist ein Spiegel dieses Ordners (ohne die lokalen Teile, siehe unten)
-und veröffentlicht die Seite automatisch. Es gibt keine Abhängigkeit zu Claude oder ChatGPT; bearbeitet und veröffentlicht wird über Hermes (E-024).
+Einzige Quelle ist das GitHub-Repo `ernesto-earth/rezepte` (E-035); was nicht gepusht ist, zählt nicht. Dieser
+Ordner ist die Arbeitskopie am Mac Studio (ohne die lokalen Teile, siehe unten). Bearbeitet wird über einen
+COS-Auftrag von Hermes oder Claude, nach denselben Regeln in `.hermes.md`: Push auf `main` geht auf Vorprod
+(http://heger.earth/vorprod/rezepte/), live erst nach Prüfung und Freigabe nach `prod`.
 
 ## Inhalt
 
@@ -16,6 +17,7 @@ und veröffentlicht die Seite automatisch. Es gibt keine Abhängigkeit zu Claude
 | `claude-seite/build.mjs` | baut `claude-seite/dist/` und prüft jedes Rezept auf Vollständigkeit | ja |
 | `.github/workflows/deploy.yml` | baut und lädt bei jedem Push nach heger.earth/rezepte hoch | ja |
 | `README.md`, `STATUS.md` | diese Anleitung, aktueller Stand | ja |
+| `.hermes.md`, `CLAUDE.md` | gemeinsame Arbeitsregeln für Hermes und Claude (`CLAUDE.md` lädt `.hermes.md`) | ja |
 | `pdf/` | Original-Rezept-PDFs aus den Zeitschriften | nein (nur lokal) |
 | `rezept-sammlung/` | frühere ChatGPT-Site; seit 2026-11-18 nicht mehr im Projektordner, sondern in `iCloud Drive/COS-Sicherung/altlasten-2026-11-18/Rezepte/` | nein |
 | `tmp/`, `work/` | Arbeitsdateien, Designentwürfe | nein |
@@ -48,10 +50,10 @@ Von Hand (ohne Skript), z. B. für Zeitschriftenrezepte mit PDF:
 2. Eintrag in `claude-seite/rezepte.json` anlegen (gleiche Felder wie die vorhandenen).
 3. Optional lokal prüfen: im Ordner `claude-seite` `node build.mjs` ausführen, `dist/index.html` im Browser öffnen.
 4. `STATUS.md` aktualisieren.
-5. **Veröffentlichen:** im Projektordner `./veroeffentlichen.sh "Kurze Beschreibung"` ausführen
-   (macht Hermes nach jedem Änderungsauftrag selbst, E-024). Das Skript baut, committet, pusht, wartet auf die
-   GitHub Action und prüft die Seite; die letzte Zeile `ERGEBNIS:` sagt, ob alles geklappt hat.
-   Ausweichweg von Hand: GitHub Desktop (Repository „rezepte“) → **Commit to main** → **Push origin**.
+5. **Veröffentlichen:** im Projektordner `./veroeffentlichen.sh "COS-…: Kurze Beschreibung"` ausführen
+   (macht Hermes bzw. Claude nach jedem Auftrag selbst). Das Skript baut, committet, pusht auf `main`, wartet auf die
+   GitHub Action und prüft die Vorprod-Seite; die letzte Zeile `ERGEBNIS:` sagt, ob alles geklappt hat.
+   Live geht es erst nach Prüfung mit `./veroeffentlichen.sh --freigeben <commit>` (siehe `.hermes.md`).
 6. Nach ca. 1 Minute ist die Seite aktualisiert. Kontrolle auf github.com/ernesto-earth/rezepte unter
    **Actions**: grüner Haken = online, rotes X = Fehler (Log anklicken, siehe Fehlersuche).
 

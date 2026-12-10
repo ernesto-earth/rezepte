@@ -1,16 +1,54 @@
 #!/usr/bin/env python3
-"""E-035: Claude-Code-Hook (PreToolUse/Bash). Erlaubt nur die Branches main und prod.
+"""E-035: Claude-Code-Hook (PreToolUse). Erlaubt nur die Branches main und prod.
 
 Blockiert: neue Branches/Worktrees, Push auf andere Branches als main/prod, Force-Push,
 Löschen von main/prod. Gibt Exit 2 mit Begründung zurück; sonst Exit 0.
+
+Hermes-Sperre (COS-034): Läuft am Mac Studio ein Hermes-Lauf (Sperrdatei des Chief of Staff
+`.cos-runtime/abholen.lock`, jünger als 3 Stunden), blockiert der Hook zusätzlich Datei-Änderungen
+im Projekt, schreibende git-Befehle und die Projektskripte, die schreiben oder veröffentlichen.
 """
 import json
+import os
 import re
+import time
+from pathlib import Path
 import shlex
 import subprocess
 import sys
 
 ERLAUBT = {'main', 'prod'}
+SPERRE_MAX_ALTER = 3 * 3600  # wie in Chief of Staff/mac-studio/cos.mjs (abholen)
+GIT_SCHREIBT = {'add', 'am', 'apply', 'checkout', 'cherry-pick', 'clean', 'commit', 'merge', 'mv', 'pull',
+                'push', 'rebase', 'reset', 'restore', 'revert', 'rm', 'stash', 'switch', 'tag'}
+SKRIPTE = ('veroeffentlichen.sh', 'rezept-neu.mjs', 'aenderungen-abholen.mjs')
+DATEI_WERKZEUGE = {'Edit', 'Write', 'NotebookEdit', 'MultiEdit'}
+
+
+def projekt():
+    return Path(os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd()).resolve()
+
+
+def hermes_laeuft():
+    sperre = projekt().parent / 'Chief of Staff' / '.cos-runtime' / 'abholen.lock'
+    try:
+        return time.time() - sperre.stat().st_mtime < SPERRE_MAX_ALTER
+    except OSError:
+        return False
+
+
+def hermes_stop(was):
+    print(f'Hermes-Sperre: Ein Hermes-Lauf ist aktiv (Chief of Staff/.cos-runtime/abholen.lock). {was} ist bis '
+          'zu seinem Ende gesperrt – warten und Ernesto Bescheid geben, nicht umgehen (siehe .hermes.md, '
+          '„Nicht gleichzeitig“).', file=sys.stderr)
+    sys.exit(2)
+
+
+def git_befehl(args):
+    i = 0
+    while i < len(args) and args[i].startswith('-'):
+        i += 2 if args[i] in ('-C', '-c', '--git-dir', '--work-tree') else 1
+    return args[i] if i < len(args) else ''
 
 
 def stop(grund):
@@ -107,9 +145,23 @@ def main():
         data = json.load(sys.stdin)
     except ValueError:
         return
-    if data.get('tool_name') not in (None, 'Bash'):
+    werkzeug = data.get('tool_name')
+    eingabe = data.get('tool_input') or {}
+    if werkzeug in DATEI_WERKZEUGE:
+        pfad = eingabe.get('file_path') or eingabe.get('notebook_path') or ''
+        if pfad and hermes_laeuft():
+            try:
+                Path(pfad).resolve().relative_to(projekt())
+            except ValueError:
+                return
+            hermes_stop('Das Ändern von Projektdateien')
         return
-    command = (data.get('tool_input') or {}).get('command') or ''
+    if werkzeug not in (None, 'Bash'):
+        return
+    command = eingabe.get('command') or ''
+    sperre = hermes_laeuft()
+    if sperre and any(s in command for s in SKRIPTE):
+        hermes_stop('Dieses Projektskript')
     if 'git' not in command:
         return
     for teil in re.split(r'&&|\|\||;|\||\n', command):
@@ -119,6 +171,8 @@ def main():
             woerter = teil.split()
         for k, w in enumerate(woerter):
             if w == 'git' or w.endswith('/git'):
+                if sperre and git_befehl(woerter[k + 1:]) in GIT_SCHREIBT:
+                    hermes_stop('Schreibendes git')
                 pruefe(woerter[k + 1:])
                 break
 

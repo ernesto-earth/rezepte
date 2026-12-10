@@ -3,6 +3,12 @@
 Ernestos Rezeptsammlung, veröffentlicht auf **http://heger.earth/rezepte/** (kein gültiges SSL → http).
 Antworten und Commit-Nachrichten auf Deutsch. Ausführliche Anleitung: `README.md`, Stand: `STATUS.md`.
 
+**Gemeinsame Regeln für Claude und Hermes** (COS-Auftrag, Ablauf, Vorprod, Freigabe, Status, neue Rezepte,
+Bearbeiten-Seite) stehen in `.hermes.md` im Repo und gelten hier vollständig. Regeln nur dort ändern, nicht hier
+doppeln:
+
+@.hermes.md
+
 **Öffentlich, ohne Passwort – endgültig (E-036, Ernesto 2026-11-18):** Das Repo `ernesto-earth/rezepte` bleibt public,
 die Rezeptseite (Prod und Vorprod) ist ohne Passwort lesbar. Nicht auf privat stellen, keinen Passwortschutz und keine
 solche Rückfrage vorschlagen. Deshalb kommt nur Veröffentlichbares ins Repo (siehe unten); Original-PDFs aus
@@ -15,7 +21,7 @@ Zeitschriften und Eingangsmaterial bleiben draußen. Die Bearbeiten-Seite behäl
 - Kategorien sind in `claude-seite/site.js` in `const CAT = { 'schlüssel': ['Anzeigename', '#Farbe'], … }`
   definiert (derzeit: gemüse, fleisch, vegetarisch, fisch, süßspeisen, suppen). Neue Kategorie → dort ergänzen.
 - Nur lokal beim Besitzer, **nicht im Repo**: `pdf/`, `eingang/`, `tmp/`, `work/` (außer `work/designvorschlag-2026-11-04/`),
-  `kontext-readly-artikel.md`, `.hermes.md`. Die alte `rezept-sammlung/` liegt seit 2026-11-18 in
+  `kontext-readly-artikel.md`. Die alte `rezept-sammlung/` liegt seit 2026-11-18 in
   `iCloud Drive/COS-Sicherung/altlasten-2026-11-18/`.
 
 Schnell nachschlagen:
@@ -62,43 +68,20 @@ doppelte ID). Vorschau: `dist/index.html` vor dem Löschen im Browser öffnen (P
 
 ## Neues Rezept
 
-- **Aus einem Link:** `node rezept-neu.mjs link "<URL>" [--personen 4] [--kategorie fleisch] [--probe]`
-  liest schema.org-Rezeptdaten, lädt und verkleinert das Bild (braucht `python3` mit Pillow, falls kein `sips`)
-  und trägt in `rezepte.json` ein. Erst mit `--probe` ansehen. Das Skript versucht vorher `git merge --ff-only origin/main`.
-- **Von Hand:** Eintrag in `rezepte.json` ergänzen, Bild nach `claude-seite/img/` (max. 800 px), Build prüfen.
-- Danach `STATUS.md` kurz nachziehen (Tabelle oben; alte Werte unter „Belege“ erhalten, siehe Regeln dort).
+Ablauf siehe `.hermes.md` („Neues Rezept (E-025)“). Kurz: `node rezept-neu.mjs link "<URL>" [--personen 4]
+[--kategorie fleisch] --probe`, dann ohne `--probe`; liest schema.org-Rezeptdaten, lädt und verkleinert das Bild
+und trägt in `rezepte.json` ein. Von Hand nur, wenn der Auftrag es verlangt (Aufbau oben).
 
-## Veröffentlichen
+## Nur für Claude
 
-Push auf `main` mit Änderungen an `claude-seite/**` oder `bearbeiten/**` löst `.github/workflows/deploy.yml` aus und
-geht auf **Vorprod** (http://heger.earth/vorprod/rezepte/). Live (http://heger.earth/rezepte/) geht es erst mit der
-Freigabe nach `prod`.
-
-- `veroeffentlichen.sh` läuft im Projektordner auf `main` (Hermes und von Hand).
-- Nie Zugangsdaten (FTP, `REZEPTE_*`-Secrets) ins Repo schreiben – das Repo ist öffentlich.
-- Über heger.earth/rezepte/bearbeiten/ geänderte Rezepte (nur Daten) gehen **immer sofort live** (Ernesto 2026-11-18,
-  ersetzt E-035 Punkt 7). Vorprod ist nur für Änderungen am Code. War `main` gleich `prod`, wird `prod` vorgespult;
-  liegt auf `main` noch nicht freigegebener Code, kommt die Datenänderung als eigener Commit auf `prod`, und `main`
-  übernimmt ihn per Merge-Commit („Live-Bearbeitung in main übernommen: …“), damit `prod` weiter vorspulbar bleibt.
-  Nur wenn eine gewählte Kategorie live noch fehlt, bleibt die Bearbeitung bis zur Freigabe auf Vorprod.
-  Deshalb vor dem Arbeiten immer `git pull --rebase`.
-
-## Git, Vorprod und Prod (E-035, gilt für Claude und Hermes gleich)
-
-Beschluss: `ENTSCHEIDUNGEN.md` im Repo `ernesto-earth/chief-of-staff`, E-035.
-
-- **Einzige Quelle ist dieses Repo.** Was nicht gepusht ist, zählt nicht – auch keine iCloud-Stände.
-- **Nur zwei Branches:** `main` (Arbeitsstand, deployt nach `heger.earth/vorprod/<seite>/`) und `prod` (live,
-  deployt auf die heutige Adresse). **Keine eigenen Branches** – auch nicht für Claude, auch nicht in
-  Cloud-Sitzungen. Kein Force-Push, kein Umschreiben der Historie.
-- **Arbeitsablauf:** vor Beginn Arbeitskopie sauber, dann `git pull --rebase`; kleine, fertige Commits mit
-  bestandenem Build/Test; sofort auf `main` pushen. Push abgelehnt → `git pull --rebase`, Prüfung wiederholen,
-  erneut pushen. Konflikt → abbrechen, nichts erzwingen, Ernesto melden. Nichts Unkommittiertes zurücklassen.
-- **Freigabe nach Prod nur auf ausdrückliche Anweisung von Ernesto** (bzw. im freigegebenen Hermes-Auftrag):
-  genau den auf Vorprod geprüften Commit vorspulen – `./veroeffentlichen.sh --freigeben <commit>` oder
-  `git push origin <commit>:prod`. `prod` nie direkt bearbeiten; Fehler auf `main` korrigieren und neu freigeben.
-- Am Mac Studio teilen sich Claude und Hermes die Arbeitskopie in `a.5. Projekte/`: nicht arbeiten, solange ein
-  Hermes-Lauf das Projekt beansprucht. Vom MacBook aus wird in `a.5. Projekte/` nichts geschrieben.
-- Technisch abgesichert: `.claude/hooks/git-branch-guard.py` (Hook in `.claude/settings.json`) blockiert in jeder
-  Claude-Code-Sitzung neue Branches, Push auf andere Branches als main/prod, Force-Push und das Löschen von main/prod.
-- Nie Zugangsdaten, Tokens oder Laufzeitdatenbanken ins Repo.
+- Node kommt am Mac Studio aus Homebrew (`/opt/homebrew/bin/node`); `veroeffentlichen.sh` nimmt sonst die Node des
+  Chief of Staff (`.cos-runtime/bin/node`).
+- Technisch abgesichert durch `.claude/hooks/git-branch-guard.py` (Hook in `.claude/settings.json`):
+  - E-035: blockiert neue Branches/Worktrees, Push auf andere Branches als main/prod, Force-Push und das Löschen
+    von main/prod.
+  - Hermes-Sperre: Solange `Chief of Staff/.cos-runtime/abholen.lock` jünger als 3 Stunden ist (Hermes-Lauf aktiv),
+    blockiert er Datei-Änderungen im Projekt, schreibende git-Befehle, `veroeffentlichen.sh`, `rezept-neu.mjs`
+    und `aenderungen-abholen.mjs`. Dann warten und Ernesto Bescheid geben, nicht umgehen.
+- Freigabe nach `prod` nur auf ausdrückliche Anweisung von Ernesto und nur, wenn der Auftrag auf „Geprüft“ steht.
+- Vom MacBook aus wird in `a.5. Projekte/` nichts geschrieben; Claude in der Cloud arbeitet im eigenen frischen Klon
+  nach denselben Regeln (dort ohne `cos`-Zugriff: Auftragsnummer von Ernesto nennen lassen).
