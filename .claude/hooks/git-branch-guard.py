@@ -169,6 +169,7 @@ def main():
             woerter = shlex.split(teil, comments=True)
         except ValueError:
             woerter = teil.split()
+        woerter = [w for w in woerter if not re.match(r'^\d*[<>]', w)]  # Umleitungen wie 2>&1, >datei
         for k, w in enumerate(woerter):
             if w == 'git' or w.endswith('/git'):
                 if sperre and git_befehl(woerter[k + 1:]) in GIT_SCHREIBT:
