@@ -6,19 +6,36 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 |---|---|
 | Projekt | Rezepte |
 | Arbeitsstatus | aktiv; seit E-035 Vorprod (heger.earth/vorprod/rezepte/) und Prod (heger.earth/rezepte/), beide live. |
+| Letzte Statusaktualisierung | 2026-12-10T22:04:52+01:00 |
+| Zuletzt erledigt | COS-035: Von Ernesto geprüften Commit 6ec4cbe erfolgreich nach prod freigegeben; COS auf live gesetzt. |
+| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
+| Offene Entscheidung | keine |
+| Inhaltsstand | geprüft: Zehn Rezepte unverändert; am 17.11.2026 wurden ausschließlich Kopfleiste und Stildatei geändert, keine Rezeptdaten. |
+| Prüfstand | geprüft: Freigabeskript für 6ec4cbe erfolgreich; Prod HTTP 200 und version.json 552b7c7 mit identischen Seitendateien bestätigt. |
+| Site-Stand | veröffentlicht: COS-035 mit prod 6ec4cbe bestätigt; keine neue Action nötig, da die ausgelieferten Seitendateien unverändert sind. |
+| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
+| Site-Version | prod 6ec4cbe; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z |
+| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
+| Zuletzt aktualisiert durch | Hermes, COS-035 |
+
+## Belege
+
+### Erfolgreiche Freigabe COS-035, 2026-12-10T22:04:52+01:00
+
+COS-035 vor Freigabe mit `cos zeigen COS-035` als geprueft bestätigt; geprüfter Commit 6ec4cbe aus der Prüfungsnotiz vom 2026-12-10T20:53:44Z. `./veroeffentlichen.sh --freigeben 6ec4cbe` Exit 0, prod von 4e1fc95 auf 6ec4cbe vorgespult. COS anschließend auf live gesetzt. Rezeptdaten unverändert.
+
+ERGEBNIS: veröffentlicht – Commit 6ec4cbe, keine Action ausgelöst (nur Dateien außerhalb der Seite geändert), http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 552b7c7a01acf5fb38cf921dc28c6ebd4ced3627 (inhaltlich gleich mit 6ec4cbe, seither nur Dateien außerhalb der Seite geändert)
+
+Vorherige Tabellenwerte (historisch):
+
 | Letzte Statusaktualisierung | 2026-12-10T21:51:36+01:00 |
 | Zuletzt erledigt | COS-034: Geprüften Commit 4e1fc95 erfolgreich nach prod freigegeben und COS-Status live zurückgelesen; COS-035 bleibt auf Vorprod. |
 | Nächster Schritt | COS-035 auf Vorprod prüfen und freigeben (Ernesto). |
 | Offene Entscheidung | Fachliche Abnahme und Live-Freigabe von COS-035 durch Ernesto offen. |
-| Inhaltsstand | geprüft: Zehn Rezepte unverändert; am 17.11.2026 wurden ausschließlich Kopfleiste und Stildatei geändert, keine Rezeptdaten. |
 | Prüfstand | geprüft: Freigabeskript für 4e1fc95 erfolgreich; Prod HTTP 200 und version.json 552b7c7 mit identischen Seitendateien bestätigt. |
 | Site-Stand | veröffentlicht: COS-034 mit prod 4e1fc95 bestätigt; keine neue Action nötig, da die ausgelieferten Seitendateien unverändert sind. |
-| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
 | Site-Version | prod 4e1fc95; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z |
-| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Hermes, COS-034 |
-
-## Belege
 
 ### Erfolgreiche Freigabe COS-034, 2026-12-10T21:51:36+01:00
 
