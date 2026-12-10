@@ -6,19 +6,28 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 |---|---|
 | Projekt | Rezepte |
 | Arbeitsstatus | aktiv; seit E-035 Vorprod (heger.earth/vorprod/rezepte/) und Prod (heger.earth/rezepte/), beide live. |
-| Letzte Statusaktualisierung | 2026-12-10T16:45:00+01:00 |
-| Zuletzt erledigt | 2026-12-10 (COS-034): Gemeinsame Regeln für Claude und Hermes in `.hermes.md` (jetzt im Repo), `CLAUDE.md` lädt sie; Claude arbeitet über COS-Aufträge; Hook sperrt Claude während Hermes-Läufen; verbotene Branches entfernt. |
-| Nächster Schritt | COS-034 auf Vorprod prüfen und nach prod freigeben (Ernesto). |
+| Letzte Statusaktualisierung | 2026-12-10T21:58:00+01:00 |
+| Zuletzt erledigt | 2026-12-10 (COS-035): Live-Versionsprüfung in veroeffentlichen.sh akzeptiert jeden Commit mit identischen Seitendateien (Fehlalarm bei Freigabe COS-034). Davor COS-034: gemeinsame Regeln Claude/Hermes, prod = 4e1fc95. |
+| Nächster Schritt | COS-034 erneut auf „Geprüft“ setzen (Hermes schließt die Freigabe ab), danach COS-035 auf Vorprod prüfen und freigeben (Ernesto). |
 | Offene Entscheidung | keine |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; am 17.11.2026 wurden ausschließlich Kopfleiste und Stildatei geändert, keine Rezeptdaten. |
 | Prüfstand | geprüft: Deployment-Tests und Seitenbau in den Actions bestanden; Prod-Deploy 44373888793 am 18.11.2026 success (Versionsprüfung im Workflow). |
-| Site-Stand | veröffentlicht: http://heger.earth/rezepte/ aus Commit 378ef54 (Branch prod), Action 44373888793 erfolgreich am 18.11.2026; Vorprod http://heger.earth/vorprod/rezepte/. |
+| Site-Stand | veröffentlicht: http://heger.earth/rezepte/ aus prod 4e1fc95, Seitendateien identisch mit dem ausgelieferten 552b7c7; Vorprod http://heger.earth/vorprod/rezepte/. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
 | Site-Version | Commit 552b7c7 (Bearbeitung über die Seite) und Nachfolger in ernesto-earth/rezepte (main); 10 Rezepte |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
-| Zuletzt aktualisiert durch | Claude (Mac Studio), COS-034 |
+| Zuletzt aktualisiert durch | Claude (Mac Studio), COS-035 |
 
 ## Belege
+
+### Fehlalarm Versionsprüfung (COS-035), 10.12.2026
+
+Hermes spulte prod am 10.12.2026 20:43Z auf 4e1fc95 vor (COS-034); keine Action, da keine Seitendatei geändert; version.json meldet 552b7c7, Seitendateien identisch. veroeffentlichen.sh lehnte 552b7c7 ab (nur main-Linie ab bcfa6e1 erlaubt). Vorherige Tabellenwerte:
+- Letzte Statusaktualisierung: 2026-12-10T16:45:00+01:00
+- Zuletzt erledigt: 2026-12-10 (COS-034): Gemeinsame Regeln für Claude und Hermes in `.hermes.md` (jetzt im Repo), `CLAUDE.md` lädt sie; Claude arbeitet über COS-Aufträge; Hook sperrt Claude während Hermes-Läufen; verbotene Branches entfernt.
+- Nächster Schritt: COS-034 auf Vorprod prüfen und nach prod freigeben (Ernesto).
+- Site-Stand: veröffentlicht: http://heger.earth/rezepte/ aus Commit 378ef54 (Branch prod), Action 44373888793 erfolgreich am 18.11.2026; Vorprod http://heger.earth/vorprod/rezepte/.
+- Zuletzt aktualisiert durch: Claude (Mac Studio), COS-034
 
 ### Gemeinsame Regeln Claude/Hermes (COS-034), 10.12.2026
 

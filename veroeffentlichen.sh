@@ -161,11 +161,15 @@ else
 fi
 
 # E-035: Reine Doku-/Statuscommits lösen keinen Seiten-Deploy aus (Pfadfilter im Deploy-Workflow).
-# Als ausgeliefert gilt dann jeder Commit vom letzten seitenrelevanten Commit bis einschließlich $sha.
+# Als ausgeliefert gilt dann jeder frühere Commit, dessen Seitendateien genau denen von $sha entsprechen –
+# auch einer aus einer Seitenbearbeitung direkt auf prod (COS-035, Fehlalarm bei COS-034).
 SEITEN_PFADE=(claude-seite/ bearbeiten/ .github/workflows/deploy.yml deploy-pruefen.mjs test-deploy-pruefen.mjs)
 deploy_sha=$(git log -1 --format=%H "$sha" -- "${SEITEN_PFADE[@]}")
 [ -n "$deploy_sha" ] || stop "Kein seitenrelevanter Commit für den Live-Abgleich gefunden."
-erlaubt=$( { echo "$sha"; git rev-list --ancestry-path "$deploy_sha..$sha"; echo "$deploy_sha"; } | awk 'NF && !s[$0]++' | paste -sd, -)
+seiten_stand() { git ls-tree -r "$1" -- "${SEITEN_PFADE[@]}" | git hash-object --stdin; }
+ziel_stand=$(seiten_stand "$sha")
+erlaubt=$( { echo "$sha"; git rev-list --max-count=300 "$sha" | while read -r c; do
+  [ "$(seiten_stand "$c")" = "$ziel_stand" ] && echo "$c"; done; } | awk 'NF && !s[$0]++' | paste -sd, -)
 [ "$deploy_sha" = "$sha" ] || say "== Seit ${deploy_sha:0:7} keine Änderung an der Seite; live darf ${deploy_sha:0:7} oder ein späterer Commit bis ${sha:0:7} sein."
 
 # GitHub Action abwarten, wenn ein Token verfügbar ist
