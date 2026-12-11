@@ -6,19 +6,25 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 |---|---|
 | Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-036 umgesetzt, wartet auf Prüfung auf Vorprod (heger.earth/vorprod/rezepte/). |
-| Letzte Statusaktualisierung | 2026-12-11T13:46:40+01:00 |
-| Zuletzt erledigt | COS-036: Drei Wege für neue Rezepte – Bearbeiten-Seite übernimmt Links ins Formular, rezept-neu.mjs pdf legt Entwürfe aus PDFs an, Link ohne Rezeptdaten ergibt Entwurf; Regeln und README angepasst. |
+| Letzte Statusaktualisierung | 2026-12-11T17:46:08+01:00 |
+| Zuletzt erledigt | COS-036: Drei Wege für neue Rezepte – Bearbeiten-Seite übernimmt Links ins Formular, rezept-neu.mjs pdf legt Entwürfe aus PDFs an, Link ohne Rezeptdaten ergibt Entwurf; Nachbesserung: Microdata-Rezepte (ichkoche.at) und Chefkoch-Fotos werden gelesen. |
 | Nächster Schritt | Ernesto prüft COS-036 auf Vorprod (Bearbeiten → Neues Rezept → „Von Link übernehmen“) und setzt „Geprüft“. |
 | Offene Entscheidung | Abnahme COS-036 durch Ernesto auf Vorprod. |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-036 ändert nur Bearbeiten-Seite, Skript und Anleitungen. |
-| Prüfstand | offen: Build fehlerfrei, PDF- und Link-Entwurf lokal getestet; Prüfung auf Vorprod durch Ernesto steht aus. |
-| Site-Stand | veröffentlicht: COS-036 auf Vorprod (b1b24fc, Action erfolgreich); live unverändert prod 6ec4cbe bis zur Freigabe. |
+| Prüfstand | offen: Build fehlerfrei, Link-Übernahme mit ichkoche.at und Chefkoch lokal getestet; Prüfung auf Vorprod durch Ernesto steht aus. |
+| Site-Stand | veröffentlicht: COS-036 auf Vorprod (9466d63, Action erfolgreich); live unverändert prod 6ec4cbe bis zur Freigabe. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | Vorprod b1b24fc / 2026-12-11T12:45:21Z; prod 6ec4cbe |
+| Site-Version | Vorprod 9466d63 / 2026-12-11T16:44:53Z; prod 6ec4cbe |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-036 |
 
 ## Belege
+
+### COS-036 Nachbesserung Link-Übernahme, 2026-12-11T17:46:08+01:00
+
+ichkoche.at liefert Rezeptdaten als Microdata statt JSON-LD; rezept-neu.mjs und bearbeiten/index.php lesen das jetzt (Titel, Foto, Personen, Zeit, Zutaten, Schritte), ebenso Bildverweise per @id (Chefkoch). Seitentext-Rückfall entfernt HTML-Kommentare und mehrzeilige Tags.
+
+ERGEBNIS: veröffentlicht – Commit 9466d63, Action-Lauf 48828412691: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 9466d639064ba15cded92aaaeafe6e58f7806fcc
 
 ### COS-036 umgesetzt, 2026-12-11T13:46:00+01:00
 
