@@ -152,6 +152,49 @@ const personenImText = t => {
 };
 
 // ---- Weg 1, Rückfall: Seiten ohne Rezeptdaten -------------------------------------------
+// Rezeptdaten als Microdata (itemscope itemtype=".../Recipe", z. B. ichkoche.at): Eigenschaften des Rezepts
+// sammeln, verschachtelte Einträge (Autor, Bewertung …) nur über ihren eigenen Text.
+function ausMicrodata(html) {
+  const start = html.search(/<[a-z][^>]*\bitemtype=["'][^"']*schema\.org\/Recipe["'][^>]*>/i);
+  if (start < 0) return null;
+  const LEER = new Set(['meta', 'img', 'link', 'br', 'hr', 'input', 'source', 'area', 'base', 'col', 'wbr']);
+  const attr = (a, n) => { const m = a.match(new RegExp(`\\b${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i')); return m ? (m[1] ?? m[2]) : null; };
+  const teil = html.slice(start).replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+  const props = {}, stapel = [];
+  const setzen = (p, v) => { v = decode(v); if (v) (props[p] ||= []).push(v); };
+  for (const m of teil.matchAll(/<(\/?)([a-z][a-z0-9-]*)\b([^>]*)>/gi)) {
+    const [, zu, tagRoh, a] = m, tag = tagRoh.toLowerCase();
+    if (zu) {
+      const i = stapel.map(e => e.tag).lastIndexOf(tag);
+      if (i < 0) continue;
+      for (const e of stapel.splice(i)) if (e.prop && e.tiefe === 1) setzen(e.prop, teil.slice(e.ab, m.index));
+      if (!stapel.length) break; // Ende des Rezepts
+      continue;
+    }
+    const tiefe = stapel.filter(e => e.scope).length; // 1 = direkt im Rezept
+    const prop = attr(a, 'itemprop'), scope = /\bitemscope\b/i.test(a);
+    if (prop && stapel.length && tiefe === 1) {
+      for (const p of prop.split(/\s+/)) {
+        if (tag === 'meta') setzen(p, attr(a, 'content'));
+        else if (tag === 'img' || tag === 'source') setzen(p, attr(a, 'src') || attr(a, 'data-src'));
+        else if (tag === 'link' || tag === 'a') { if (attr(a, 'href') && /^(image|url)$/.test(p)) setzen(p, attr(a, 'href')); }
+        else if (tag === 'time' && attr(a, 'datetime')) setzen(p, attr(a, 'datetime'));
+        else if (attr(a, 'content') != null) setzen(p, attr(a, 'content'));
+      }
+    }
+    if (LEER.has(tag) || /\/$/.test(a)) continue;
+    const schon = prop && tiefe === 1 && (tag === 'meta' || attr(a, 'content') != null || (tag === 'time' && attr(a, 'datetime')));
+    stapel.push({ tag, scope: scope || !stapel.length, prop: stapel.length && !schon ? prop?.split(/\s+/)[0] : null, tiefe, ab: m.index + m[0].length });
+  }
+  const eins = p => props[p]?.[0] || '';
+  if (!props.recipeIngredient?.length && !props.ingredients?.length) return null;
+  return {
+    name: eins('name'), description: eins('description'), image: eins('image'), recipeYield: eins('recipeYield'),
+    totalTime: eins('totalTime'), cookTime: eins('cookTime'), recipeCategory: props.recipeCategory || [],
+    recipeIngredient: props.recipeIngredient || props.ingredients, recipeInstructions: props.recipeInstructions || [],
+  };
+}
+
 // Liest den sichtbaren Text: Abschnitt „Zutaten“ bis „Zubereitung“, danach die Schritte bis zur nächsten
 // Überschrift; Titel, Bild und Beschreibung aus den Vorschau-Angaben der Seite (og:…).
 function ausSeitentext(html) {
@@ -160,10 +203,11 @@ function ausSeitentext(html) {
       || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`, 'i'));
     return m ? decode(m[1]) : '';
   };
-  const text = html
+  const text = html.replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<(script|style|noscript|svg|nav|footer|form)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<li\b[^>]*>/gi, '\n• ').replace(/<h[1-6]\b[^>]*>/gi, '\n# ')
-    .replace(/<\/?(p|div|br|tr|dt|dd|ul|ol|section|article|h[1-6]|li|table|header|aside)\b[^>]*>/gi, '\n');
+    .replace(/<\/?(p|div|br|tr|dt|dd|ul|ol|section|article|h[1-6]|li|table|header|aside)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ');
   const zeilen = text.split('\n').map(z => { const kopf = z.trimStart().startsWith('#'), li = z.trimStart().startsWith('•');
     const t = decode(z.replace(/^\s*[#•]\s*/, '')); return t ? { t, kopf, li } : null; }).filter(Boolean);
   const ZUT = /^zutaten\b/i, ZUB = /^(zubereitung|anleitung|so geht'?s|so wird'?s gemacht|arbeitsschritte)\b/i;
@@ -208,7 +252,7 @@ async function ausLink(url) {
   for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try { const walk = x => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { knoten.push(x); if (x['@graph']) walk(x['@graph']); } }; walk(JSON.parse(m[1].trim())); } catch {}
   }
-  const r = knoten.find(x => [].concat(x['@type'] || []).includes('Recipe')) || ausSeitentext(html);
+  const r = knoten.find(x => [].concat(x['@type'] || []).includes('Recipe')) || ausMicrodata(html) || ausSeitentext(html);
   if (!r) await linkEntwurf(u, html, holen);
   if (r._seitentext) console.log('Hinweis: keine Rezeptdaten auf der Seite – Zutaten und Schritte aus dem Seitentext gelesen, bitte mit --probe kontrollieren.');
 
@@ -216,11 +260,17 @@ async function ausLink(url) {
   const steps = [];
   const schritt = s => { if (typeof s === 'string') steps.push(decode(s)); else if (s?.itemListElement) [].concat(s.itemListElement).forEach(schritt); else if (s?.text) steps.push(decode(s.text)); };
   [].concat(r.recipeInstructions || []).forEach(schritt);
-  const bild = [].concat(r.image || []).map(b => typeof b === 'string' ? b : b?.url).filter(Boolean)[0];
+  // Bild: Text, ImageObject (url/contentUrl) oder Verweis per @id auf ein ImageObject im @graph; sonst og:image.
+  const bildRef = b => { const o = b?.['@id'] && !b.url && !b.contentUrl ? knoten.find(k => k['@id'] === b['@id']) || b : b;
+    return typeof o === 'string' ? o : o?.url || o?.contentUrl; };
+  const ogBild = (html.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i) || [])[1];
+  const bild = [].concat(r.image || []).map(bildRef).filter(Boolean)[0] || (ogBild && decode(ogBild));
   const zeit = dauer(r.totalTime) || dauer(r.cookTime) || r._zeit || null;
   const autor = [].concat(r.author || []).map(a => typeof a === 'string' ? a : a?.name).filter(Boolean).join(', ');
   const site = decode([].concat(r.publisher || []).map(p => p?.name)[0] || '') || u.hostname.replace(/^www\./, '');
-  const desc = decode(r.description);
+  // Beschreibung, die nur der Anfang der Zubereitung ist (ichkoche.at u. a.), taugt nicht als Untertitel.
+  const desc0 = decode(r.description), erster = decode(steps[0] || '');
+  const desc = desc0 && erster.toLowerCase().startsWith(desc0.toLowerCase().replace(/[.…]+$/, '')) ? '' : desc0;
 
   let bildDatei = null;
   if (bild) {

@@ -278,10 +278,52 @@ function meta_tag(string $html, string $name): string {
     || preg_match("/<meta[^>]+content=[\"']([^\"']*)[\"'][^>]*(?:property|name)=[\"']{$n}[\"']/i", $html, $m)) return decode_text($m[1]);
   return '';
 }
+// Rezeptdaten als Microdata (itemscope itemtype=".../Recipe", z. B. ichkoche.at), wie rezept-neu.mjs.
+function md_attr(string $a, string $n): ?string {
+  return preg_match('/\b' . $n . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $a, $m) ? (($m[1] ?? '') !== '' ? $m[1] : ($m[2] ?? '')) : null;
+}
+function aus_microdata(string $html): ?array {
+  if (!preg_match('/<[a-z][^>]*\bitemtype=["\'][^"\']*schema\.org\/Recipe["\'][^>]*>/i', $html, $m0, PREG_OFFSET_CAPTURE)) return null;
+  $leer = ['meta', 'img', 'link', 'br', 'hr', 'input', 'source', 'area', 'base', 'col', 'wbr'];
+  $teil = preg_replace(['/<!--[\s\S]*?-->/', '/<(script|style)\b[\s\S]*?<\/\1>/i'], '', substr($html, $m0[0][1]));
+  $props = []; $stapel = [];
+  $setzen = function (string $p, ?string $v) use (&$props) { $v = decode_text($v); if ($v !== '') $props[$p][] = $v; };
+  preg_match_all('/<(\/?)([a-z][a-z0-9-]*)\b([^>]*)>/i', $teil, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+  foreach ($mm as $m) {
+    $zu = $m[1][0] !== ''; $tag = strtolower($m[2][0]); $a = $m[3][0]; $pos = $m[0][1];
+    if ($zu) {
+      $i = -1; foreach ($stapel as $k => $e) if ($e['tag'] === $tag) $i = $k;
+      if ($i < 0) continue;
+      foreach (array_splice($stapel, $i) as $e) if ($e['prop'] && $e['tiefe'] === 1) $setzen($e['prop'], substr($teil, $e['ab'], $pos - $e['ab']));
+      if (!$stapel) break;
+      continue;
+    }
+    $tiefe = count(array_filter($stapel, fn($e) => $e['scope']));
+    $prop = md_attr($a, 'itemprop'); $scope = (bool)preg_match('/\bitemscope\b/i', $a);
+    $inhalt = md_attr($a, 'content'); $dt = $tag === 'time' ? md_attr($a, 'datetime') : null;
+    if ($prop && $stapel && $tiefe === 1) {
+      foreach (preg_split('/\s+/', trim($prop)) as $p) {
+        if ($tag === 'meta') $setzen($p, $inhalt);
+        elseif ($tag === 'img' || $tag === 'source') $setzen($p, md_attr($a, 'src') ?: md_attr($a, 'data-src'));
+        elseif ($tag === 'link' || $tag === 'a') { if (md_attr($a, 'href') && preg_match('/^(image|url)$/', $p)) $setzen($p, md_attr($a, 'href')); }
+        elseif ($dt) $setzen($p, $dt);
+        elseif ($inhalt !== null) $setzen($p, $inhalt);
+      }
+    }
+    if (in_array($tag, $leer, true) || str_ends_with(rtrim($a), '/')) continue;
+    $schon = $prop && $tiefe === 1 && ($tag === 'meta' || $inhalt !== null || $dt);
+    $stapel[] = ['tag' => $tag, 'scope' => $scope || !$stapel, 'prop' => $stapel && !$schon && $prop ? preg_split('/\s+/', trim($prop))[0] : null, 'tiefe' => $tiefe, 'ab' => $pos + strlen($m[0][0])];
+  }
+  $zut = $props['recipeIngredient'] ?? $props['ingredients'] ?? [];
+  if (!$zut) return null;
+  $eins = fn($p) => $props[$p][0] ?? '';
+  return ['name' => $eins('name'), 'description' => $eins('description'), 'image' => $eins('image'), 'recipeYield' => $eins('recipeYield'),
+    'totalTime' => $eins('totalTime'), 'cookTime' => $eins('cookTime'), 'recipeIngredient' => $zut, 'recipeInstructions' => $props['recipeInstructions'] ?? []];
+}
 // Rückfall ohne Rezeptdaten: Abschnitt „Zutaten“ bis „Zubereitung“ und die Schritte danach (wie rezept-neu.mjs).
 function aus_seitentext(string $html): ?array {
-  $t = preg_replace('/<(script|style|noscript|svg|nav|footer|form)\b[\s\S]*?<\/\1>/i', ' ', $html);
-  $t = preg_replace(['/<li\b[^>]*>/i', '/<h[1-6]\b[^>]*>/i', '/<\/?(p|div|br|tr|dt|dd|ul|ol|section|article|h[1-6]|li|table|header|aside)\b[^>]*>/i'], ["\n• ", "\n# ", "\n"], $t);
+  $t = preg_replace(['/<!--[\s\S]*?-->/', '/<(script|style|noscript|svg|nav|footer|form)\b[\s\S]*?<\/\1>/i'], ' ', $html);
+  $t = preg_replace(['/<li\b[^>]*>/i', '/<h[1-6]\b[^>]*>/i', '/<\/?(p|div|br|tr|dt|dd|ul|ol|section|article|h[1-6]|li|table|header|aside)\b[^>]*>/i', '/<[^>]+>/'], ["\n• ", "\n# ", "\n", ' '], $t);
   $z = [];
   foreach (explode("\n", $t) as $l) {
     $kopf = str_starts_with(ltrim($l), '#'); $li = str_starts_with(ltrim($l), '•');
@@ -327,7 +369,7 @@ function aus_link(string $link): array {
   }
   $r = null;
   foreach ($knoten as $k) if (in_array('Recipe', liste($k['@type'] ?? null), true)) { $r = $k; break; }
-  $r = $r ?? aus_seitentext($html);
+  $r = $r ?? aus_microdata($html) ?? aus_seitentext($html);
   $host = preg_replace('/^www\./', '', (string)parse_url($url, PHP_URL_HOST));
   $seitentitel = meta_tag($html, 'og:title') ?: (preg_match('/<title[^>]*>([\s\S]*?)<\/title>/i', $html, $m) ? decode_text($m[1]) : '');
   $titel = decode_text(($r['name'] ?? '') ?: preg_split('/\s[|–-]\s/u', $seitentitel)[0]);
@@ -339,6 +381,9 @@ function aus_link(string $link): array {
     elseif (is_array($s) && isset($s['text'])) $schritte[] = decode_text($s['text']);
   };
   foreach (liste($r['recipeInstructions'] ?? null) as $s) $schritt($s);
+  // Beschreibung, die nur der Anfang der Zubereitung ist (ichkoche.at u. a.), taugt nicht als Untertitel.
+  $d0 = mb_strtolower(rtrim($desc, '.…'));
+  if ($d0 !== '' && str_starts_with(mb_strtolower($schritte[0] ?? ''), $d0)) $desc = '';
   $autor = implode(', ', array_filter(array_map(fn($a) => decode_text(is_array($a) ? ($a['name'] ?? '') : $a), liste($r['author'] ?? null))));
   $verlag = '';
   foreach (liste($r['publisher'] ?? null) as $p) if (is_array($p) && !empty($p['name'])) { $verlag = decode_text($p['name']); break; }
@@ -351,7 +396,11 @@ function aus_link(string $link): array {
     'steps' => array_values(array_filter($schritte)), 'tip' => '', 'categories' => [],
   ];
   $bild_url = '';
-  foreach (liste($r['image'] ?? null) as $b) { $bild_url = is_array($b) ? (string)($b['url'] ?? '') : (string)$b; if ($bild_url) break; }
+  foreach (liste($r['image'] ?? null) as $b) {
+    if (is_array($b) && isset($b['@id']) && !isset($b['url']) && !isset($b['contentUrl']))
+      foreach ($knoten as $k) if (($k['@id'] ?? null) === $b['@id']) { $b = $k; break; }
+    $bild_url = is_array($b) ? (string)($b['url'] ?? $b['contentUrl'] ?? '') : (string)$b; if ($bild_url) break;
+  }
   $bild_url = $bild_url ?: meta_tag($html, 'og:image');
   $bild = '';
   if ($bild_url) {
