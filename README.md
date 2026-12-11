@@ -76,6 +76,9 @@ Arbeitsschritte, Tipp, Link zum Original – und neue Rezepte anlegen, auf Wunsc
 Neue Kategorien: im Formular unter „Neue Kategorie“ Name und Farbe angeben – sie wird in `claude-seite/site.js`
 (Liste `CAT`) eingetragen, dem Rezept zugeordnet und erscheint danach überall (Filter, Formular, `rezept-neu.mjs`).
 Das Foto wird im Browser auf 800 px verkleinert (geht auch am iPhone).
+Löschen (COS-037): in der Bearbeiten-Ansicht ganz unten „Rezept löschen“ aufklappen, „Ja, dieses Rezept löschen“ anhaken
+und bestätigen. Entfernt Eintrag und Foto in einem Commit („Rezept gelöscht: …“) und geht wie Speichern sofort live;
+wiederherstellen lässt es sich aus der Git-Historie.
 
 Speichern schreibt direkt ins Repo (`claude-seite/rezepte.json`, `claude-seite/img/`) und geht **sofort live**
 (Branch `prod`, auch wenn auf `main` noch nicht freigegebener Code liegt – Vorprod ist nur für Code-Änderungen);

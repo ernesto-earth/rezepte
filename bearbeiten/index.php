@@ -16,6 +16,7 @@ declare(strict_types=1);
  * Für lokale Tests: REZEPTE_DATA_DIR und GITHUB_API.
  * COS-036: „Neues Rezept“ kann aus einem Link vorbefüllt werden (?neu=1&link=…): schema.org-Rezeptdaten bzw. Seitentext
  * wie rezept-neu.mjs; das Foto wird im Browser auf 800 px verkleinert. Gespeichert wird erst nach Prüfung im Formular.
+ * COS-037: Rezepte lassen sich löschen (POST loeschen=1 + bestaetigt=1); Eintrag und Foto in einem Commit, Weg wie Speichern.
  */
 
 ini_set('display_errors', '0');
@@ -154,6 +155,48 @@ function neuer_commit(string $sha, array $tree, string $msg, array $parents): st
   $base = gh('GET', '/git/commits/' . $sha)['tree']['sha'];
   $t = gh('POST', '/git/trees', ['base_tree' => $base, 'tree' => $tree])['sha'];
   return gh('POST', '/git/commits', ['message' => $msg, 'tree' => $t, 'parents' => $parents])['sha'];
+}
+// COS-037: Löscht ein Rezept auf dem Stand $sha (Eintrag und Foto, wenn kein anderes Rezept es nutzt).
+// null: das Rezept gibt es auf diesem Stand nicht (z. B. live noch nicht veröffentlicht).
+function loeschung(string $sha, string $id): ?array {
+  $all = load_recipes($sha);
+  $idx = null;
+  foreach ($all as $k => $x) if (($x['id'] ?? '') === $id) $idx = $k;
+  if ($idx === null) return null;
+  $bild = $all[$idx]['image'] ?? '';
+  array_splice($all, $idx, 1);
+  $tree = [['path' => DATA_PATH, 'mode' => '100644', 'type' => 'blob', 'content' => json_like_repo($all)]];
+  if ($bild !== '' && !array_filter($all, fn($x) => ($x['image'] ?? '') === $bild))
+    $tree[] = ['path' => 'claude-seite/' . $bild, 'mode' => '100644', 'type' => 'blob', 'sha' => null];
+  return $tree;
+}
+// Schreibt eine Datenänderung ($baum: Stand → Tree-Einträge oder null) nach main und, auf Prod, sofort live
+// (Ernesto 2026-11-18): Ist main = prod, wird prod vorgespult; liegt auf main noch nicht freigegebener Code,
+// kommt die Änderung als eigener Commit auf prod und main übernimmt ihn per Merge.
+// Liefert [Commit, live, nicht_live: Tree auf prod war null].
+function schreiben(string $head, ?string $prod, callable $baum, string $msg, string $merge_msg): array {
+  if ($prod === $head || $prod === null) {
+    $commit = neuer_commit($head, $baum($head), $msg, [$head]);
+    gh('PATCH', '/git/refs/heads/' . branch(), ['sha' => $commit, 'force' => false]);
+    $live = false;
+    if ($prod !== null) {
+      try { gh('PATCH', '/git/refs/heads/' . promote_branch(), ['sha' => $commit, 'force' => false]); $live = true; }
+      catch (Throwable $e) { $live = false; }
+    }
+    return [$commit, $live, false];
+  }
+  $prod_tree = $baum($prod);
+  $main_tree = $baum($head);
+  if ($prod_tree === null) {
+    $commit = neuer_commit($head, $main_tree, $msg, [$head]);
+    gh('PATCH', '/git/refs/heads/' . branch(), ['sha' => $commit, 'force' => false]);
+    return [$commit, false, true];
+  }
+  $live_commit = neuer_commit($prod, $prod_tree, $msg, [$prod]);
+  $commit = neuer_commit($head, $main_tree, $merge_msg, [$head, $live_commit]);
+  gh('PATCH', '/git/refs/heads/' . branch(), ['sha' => $commit, 'force' => false]);
+  try { gh('PATCH', '/git/refs/heads/' . promote_branch(), ['sha' => $live_commit, 'force' => false]); return [$live_commit, true, false]; }
+  catch (Throwable $e) { return [$commit, false, false]; }
 }
 function json_like_repo(array $data): string { // wie JSON.stringify(…, null, 1) im Projekt
   $j = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -449,10 +492,19 @@ textarea{min-height:180px;resize:vertical}.row{display:grid;grid-template-column
 .btn.sec{background:transparent;color:var(--ink);border:1px solid var(--edge)}.ok{background:#ECFDF3;border:1px solid #A7E3BD;padding:14px;border-radius:12px}
 .err{background:#FEF2F2;border:1px solid #F5B5B5;padding:14px;border-radius:12px}.muted{color:var(--muted)}
 .info{background:#FFF7ED;border:1px solid #F6C9A6;padding:14px;border-radius:12px}
+.loeschen{margin-top:28px}.loeschen summary{cursor:pointer;color:#B42318;font-weight:600}.loeschen form{margin-top:10px;border-color:#F5B5B5}.btn.del{background:#B42318}
 form.link{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}form.link label{flex:1;min-width:240px}
 @media(max-width:640px){.row{grid-template-columns:1fr}h1{font-size:28px}}
 CSS;
 
+function loesch_form(array $r): string { // COS-037
+  return '<details class="loeschen"><summary>Rezept löschen</summary>'
+    . '<form method="post" action="./?id=' . h($r['id']) . '" onsubmit="return confirm(\'„' . h(addslashes($r['title'])) . '“ wirklich löschen?\')">'
+    . '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '"><input type="hidden" name="loeschen" value="1">'
+    . '<p style="margin:0">Entfernt „' . h($r['title']) . '“ samt Foto von der Rezeptseite.</p>'
+    . '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="bestaetigt" value="1" required> Ja, dieses Rezept löschen</label>'
+    . '<button class="btn del" type="submit">Endgültig löschen</button></form></details>';
+}
 function link_form(string $link = ''): string {
   return '<form class="link" method="get" action="./"><input type="hidden" name="neu" value="1">'
     . '<label>Von Link übernehmen <small>Adresse einer Rezeptseite – füllt das Formular vor, gespeichert wird erst nach dem Prüfen</small>'
@@ -515,6 +567,22 @@ try {
     $idx = null;
     if (!$neu) { foreach ($all as $k => $x) if (($x['id'] ?? '') === $id) $idx = $k; if ($idx === null) fail(404, 'Rezept nicht gefunden.'); }
     $r = $neu ? ['id' => '', 'pdf' => '', 'added' => date('Y-m-d')] : $all[$idx];
+
+    if (!$neu && isset($_POST['loeschen'])) { // COS-037
+      if (($_POST['bestaetigt'] ?? '') !== '1') {
+        http_response_code(422);
+        page('Nicht gelöscht', '<p class="err">Nicht gelöscht: bitte „Ja, dieses Rezept löschen“ anhaken.</p><p><a href="./?id=' . h($id) . '">Zurück zum Rezept</a></p>'); exit;
+      }
+      [$commit, $live, $nicht_live] = schreiben($head, $prod, fn($sha) => loeschung($sha, $id),
+        'Rezept gelöscht: ' . $r['title'] . ' (über heger.earth/rezepte/bearbeiten)', 'Live-Löschung in main übernommen: ' . $r['title']);
+      $wo = $prod === null ? 'verschwindet in etwa 1–2 Minuten von der Vorprod-Rezeptseite'
+        : ($live ? 'verschwindet in etwa 1–2 Minuten von der Rezeptseite'
+          : ($nicht_live ? 'ist gelöscht; live war es noch nicht veröffentlicht' : 'ist auf Vorprod gelöscht; live verschwindet es mit der nächsten Freigabe'));
+      page('Gelöscht', '<p class="ok"><b>Gelöscht.</b> „' . h($r['title']) . '“ ' . $wo . ' (Commit ' . h(substr($commit, 0, 7)) . ').</p>'
+        . '<p class="muted">Versehentlich gelöscht? Claude oder Hermes können es aus der Git-Historie wiederherstellen.</p>'
+        . '<p><a href="./">Zurück zur Liste</a></p>');
+      exit;
+    }
 
     $r['title'] = trim((string)($_POST['title'] ?? ''));
     $r['subtitle'] = trim((string)($_POST['subtitle'] ?? ''));
@@ -585,33 +653,9 @@ try {
     }
     $kat = $newkey ? [$newkey, $newcat, $newcolor] : null;
     $msg = ($neu ? 'Neues Rezept' : 'Rezept bearbeitet') . ': ' . $r['title'] . ($newkey ? ", neue Kategorie {$newcat}" : '') . ' (über heger.earth/rezepte/bearbeiten)';
-    $live = false;
-    $grund = 'weil dort noch nicht freigegebene Änderungen liegen';
-    if ($prod === $head || $prod === null) {
-      // main = prod (oder Vorprod-Seite): ein Commit auf main, prod wird mit vorgespult
-      $commit = neuer_commit($head, aenderung($head, $r, $blob, $kat, $head), $msg, [$head]);
-      gh('PATCH', '/git/refs/heads/' . branch(), ['sha' => $commit, 'force' => false]);
-      if ($prod !== null) {
-        try { gh('PATCH', '/git/refs/heads/' . promote_branch(), ['sha' => $commit, 'force' => false]); $live = true; }
-        catch (Throwable $e) { $live = false; }
-      }
-    } else {
-      // main hat noch nicht freigegebenen Code: Datenänderung direkt auf prod, main übernimmt sie per Merge,
-      // damit prod weiterhin auf main vorgespult werden kann (Ernesto 2026-11-18).
-      $prod_tree = aenderung($prod, $r, $blob, $kat, $head);
-      $main_tree = aenderung($head, $r, $blob, $kat, $head);
-      if ($prod_tree === null) {
-        $commit = neuer_commit($head, $main_tree, $msg, [$head]);
-        gh('PATCH', '/git/refs/heads/' . branch(), ['sha' => $commit, 'force' => false]);
-        $grund = 'weil eine gewählte Kategorie live noch nicht freigegeben ist';
-      } else {
-        $live_commit = neuer_commit($prod, $prod_tree, $msg, [$prod]);
-        $commit = neuer_commit($head, $main_tree, 'Live-Bearbeitung in main übernommen: ' . $r['title'], [$head, $live_commit]);
-        gh('PATCH', '/git/refs/heads/' . branch(), ['sha' => $commit, 'force' => false]);
-        try { gh('PATCH', '/git/refs/heads/' . promote_branch(), ['sha' => $live_commit, 'force' => false]); $live = true; $commit = $live_commit; }
-        catch (Throwable $e) { $live = false; }
-      }
-    }
+    [$commit, $live, $nicht_live] = schreiben($head, $prod, fn($sha) => aenderung($sha, $r, $blob, $kat, $head), $msg,
+      'Live-Bearbeitung in main übernommen: ' . $r['title']);
+    $grund = $nicht_live ? 'weil eine gewählte Kategorie live noch nicht freigegeben ist' : 'weil dort noch nicht freigegebene Änderungen liegen';
     $wo = $prod === null
       ? 'ist in etwa 1–2 Minuten auf der Vorprod-Rezeptseite aktualisiert'
       : ($live ? 'ist in etwa 1–2 Minuten auf der Rezeptseite aktualisiert'
@@ -635,7 +679,7 @@ try {
     page('Neues Rezept', form($vor, $cats, true, $bild, '<p class="' . ($nichts ? 'err' : 'info') . '">' . h($hinweis) . '</p>' . link_form($link))); exit;
   }
   if ($id !== '') {
-    foreach ($all as $r) if (($r['id'] ?? '') === $id) { page($r['title'], '<p><a href="../#rezept/' . h($id) . '">← Zum Rezept</a></p>' . form($r, $cats, false)); exit; }
+    foreach ($all as $r) if (($r['id'] ?? '') === $id) { page($r['title'], '<p><a href="../#rezept/' . h($id) . '">← Zum Rezept</a></p>' . form($r, $cats, false) . loesch_form($r)); exit; }
     fail(404, 'Rezept nicht gefunden.');
   }
   usort($all, fn($a, $b) => strcoll($a['title'], $b['title']));
