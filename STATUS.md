@@ -6,21 +6,23 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 |---|---|
 | Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-036 umgesetzt, wartet auf Prüfung auf Vorprod (heger.earth/vorprod/rezepte/). |
-| Letzte Statusaktualisierung | 2026-12-11T13:46:00+01:00 |
+| Letzte Statusaktualisierung | 2026-12-11T13:46:40+01:00 |
 | Zuletzt erledigt | COS-036: Drei Wege für neue Rezepte – Bearbeiten-Seite übernimmt Links ins Formular, rezept-neu.mjs pdf legt Entwürfe aus PDFs an, Link ohne Rezeptdaten ergibt Entwurf; Regeln und README angepasst. |
 | Nächster Schritt | Ernesto prüft COS-036 auf Vorprod (Bearbeiten → Neues Rezept → „Von Link übernehmen“) und setzt „Geprüft“. |
 | Offene Entscheidung | Abnahme COS-036 durch Ernesto auf Vorprod. |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-036 ändert nur Bearbeiten-Seite, Skript und Anleitungen. |
 | Prüfstand | offen: Build fehlerfrei, PDF- und Link-Entwurf lokal getestet; Prüfung auf Vorprod durch Ernesto steht aus. |
-| Site-Stand | veröffentlicht: COS-035 mit prod 6ec4cbe bestätigt; keine neue Action nötig, da die ausgelieferten Seitendateien unverändert sind. |
+| Site-Stand | veröffentlicht: COS-036 auf Vorprod (b1b24fc, Action erfolgreich); live unverändert prod 6ec4cbe bis zur Freigabe. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod 6ec4cbe; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z |
+| Site-Version | Vorprod b1b24fc / 2026-12-11T12:45:21Z; prod 6ec4cbe |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-036 |
 
 ## Belege
 
 ### COS-036 umgesetzt, 2026-12-11T13:46:00+01:00
+
+ERGEBNIS: veröffentlicht – Commit b1b24fc, Action-Lauf 48785315461: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt b1b24fc95ca165f3248ba7a60a5cf45eefb348e0
 
 Drei Wege für neue Rezepte (Eingabe, Web-Link, PDF). `bearbeiten/index.php`: Feld „Von Link übernehmen“ unter „Neues Rezept“ (schema.org bzw. Seitentext, Foto im Browser verkleinert, nur öffentliche Adressen), Feld „Link zum Original“, Doppelte per Link erkannt, Foto bleibt bei Eingabefehlern erhalten. `rezept-neu.mjs`: Modus `pdf` (Entwurf mit pdf-text.txt, Seitenbildern, bild.jpg; PDF nach pdf/), Link ohne Rezeptdaten legt Entwurf mit seitentext.txt an, Ordner-Weg übernimmt `PDF:`. poppler am Mac Studio installiert. Tests: PDF-Entwurf aus dem Gratin-PDF (Kopie) bis `ordner --probe` (würde kartoffel-kuerbis-gratin eintragen, nichts eingetragen, Testdateien entfernt); Link-Entwurf mit example.com; Bearbeiten-Seite lokal mit GitHub-Attrappe (chefkoch.de vorbefüllt inkl. Foto, interne Adressen abgelehnt, ungültiger/doppelter Link abgelehnt). `node build.mjs` fehlerfrei (10 Rezepte).
 
