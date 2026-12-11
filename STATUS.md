@@ -6,17 +6,17 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 |---|---|
 | Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-037 von Ernesto geprüft, erfolgreich live freigegeben und im COS als live bestätigt. |
-| Letzte Statusaktualisierung | 2026-12-11T17:38:48+00:00 |
-| Zuletzt erledigt | COS-037: Geprüften Commit 1bda85a nach prod freigegeben; Action 48838326501 erfolgreich, Live-Version bestätigt und COS auf live gesetzt. |
+| Letzte Statusaktualisierung | 2026-12-11T19:00:24+01:00 |
+| Zuletzt erledigt | 2026-12-11: Über die Bearbeiten-Seite: Neues Rezept „Omas Schweinsbraten“ (omas-schweinsbraten), 4 Personen / Rezept „Omas Schweinsbraten“ (omas-schweinsbraten) entfernt (siehe AENDERUNGEN.md). Davor COS-037: Geprüften Commit 1bda85a nach prod freigegeben; Action 48838326501 erfolgreich, Live-Version bestätigt und COS auf live gesetzt. |
 | Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
 | Offene Entscheidung | keine |
 | Inhaltsstand | geprüft: Lokal zehn Rezepte nach Abgleich der Löschung 166694c; Freigabe betrifft exakt 1bda85a, nicht diesen neueren Datencommit. |
 | Prüfstand | geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 1bda85a6a278d6e3c792048a3a2bf35af155d6b3 bestätigt. |
 | Site-Stand | veröffentlicht: COS-037 als prod 1bda85a mit erfolgreicher Action 48838326501 und bestätigter Live-Version. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod 1bda85a / 2026-12-11T17:37:37.033Z |
+| Site-Version | Commit 166694c (Bearbeitung über die Seite) und Nachfolger in ernesto-earth/rezepte (main); 10 Rezepte |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
-| Zuletzt aktualisiert durch | Hermes, COS-037 |
+| Zuletzt aktualisiert durch | Hermes, stündlicher Abgleich (aenderungen-abholen.mjs) |
 
 ## Belege
 
