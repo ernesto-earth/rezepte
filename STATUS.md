@@ -5,6 +5,32 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
+| Arbeitsstatus | aktiv; COS-037 von Ernesto geprüft, erfolgreich live freigegeben und im COS als live bestätigt. |
+| Letzte Statusaktualisierung | 2026-12-11T17:38:48+00:00 |
+| Zuletzt erledigt | COS-037: Geprüften Commit 1bda85a nach prod freigegeben; Action 48838326501 erfolgreich, Live-Version bestätigt und COS auf live gesetzt. |
+| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
+| Offene Entscheidung | keine |
+| Inhaltsstand | geprüft: Lokal zehn Rezepte nach Abgleich der Löschung 166694c; Freigabe betrifft exakt 1bda85a, nicht diesen neueren Datencommit. |
+| Prüfstand | geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 1bda85a6a278d6e3c792048a3a2bf35af155d6b3 bestätigt. |
+| Site-Stand | veröffentlicht: COS-037 als prod 1bda85a mit erfolgreicher Action 48838326501 und bestätigter Live-Version. |
+| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
+| Site-Version | prod 1bda85a / 2026-12-11T17:37:37.033Z |
+| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
+| Zuletzt aktualisiert durch | Hermes, COS-037 |
+
+## Belege
+
+### Erfolgreiche Freigabe COS-037, 2026-12-11T17:38:48+00:00
+
+COS vor Freigabe als geprueft zurückgelesen; Commit 1bda85a aus letzter Prüfungsnotiz vom 2026-12-11T17:32:25Z. Freigabeskript Exit 0; prod auf exakt 1bda85a vorgespult. Live-version.json meldet deployed_at 2026-12-11T17:37:37.033Z. COS anschließend auf live gesetzt und zurückgelesen. Beim Start wurde die neuere Löschung 166694c („Omas Schweinsbraten“) nach main abgeglichen; sie war nicht Teil dieser Freigabe. Statuspflege ändert keine Rezeptdaten.
+
+ERGEBNIS: veröffentlicht – Commit 1bda85a, Action-Lauf 48838326501: success, http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 1bda85a6a278d6e3c792048a3a2bf35af155d6b3
+
+Vorheriger Tabellenstand (historisch):
+
+| Feld | Wert |
+|---|---|
+| Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-037 (Rezepte löschen) umgesetzt, wartet auf Prüfung auf Vorprod. |
 | Letzte Statusaktualisierung | 2026-12-11T18:31:17+01:00 |
 | Zuletzt erledigt | COS-037: Bearbeiten-Seite kann Rezepte nach Bestätigung löschen (Eintrag und Foto, ein Commit, Weg wie Speichern); README und .hermes.md ergänzt. |
@@ -17,8 +43,6 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Site-Version | Vorprod 1bda85a; prod 9466d63 / 2026-12-11T17:23:47Z |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-037 |
-
-## Belege
 
 ### COS-037 Rezepte löschen, 2026-12-11T18:31:17+01:00
 
