@@ -5,6 +5,32 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
+| Arbeitsstatus | aktiv; COS-036 von Ernesto auf Vorprod geprüft und erfolgreich live freigegeben. |
+| Letzte Statusaktualisierung | 2026-12-11T18:25:14+01:00 |
+| Zuletzt erledigt | COS-036: Geprüften Commit 9466d63 nach prod freigegeben; Action 48835731432 erfolgreich, Live-Version bestätigt und COS auf live gesetzt. |
+| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
+| Offene Entscheidung | keine |
+| Inhaltsstand | geprüft: Lokal elf Rezepte nach Abgleich der Seitenbearbeitung 7b5c95d; COS-036-Freigabe betrifft exakt 9466d63, nicht diesen neueren Datencommit. |
+| Prüfstand | geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 9466d639064ba15cded92aaaeafe6e58f7806fcc bestätigt. |
+| Site-Stand | veröffentlicht: COS-036 als prod 9466d63 mit erfolgreicher Action 48835731432 und bestätigter Live-Version. |
+| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
+| Site-Version | prod 9466d63 / 2026-12-11T17:23:47.050Z |
+| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
+| Zuletzt aktualisiert durch | Hermes, COS-036 |
+
+## Belege
+
+### Erfolgreiche Freigabe COS-036, 2026-12-11T18:25:14+01:00
+
+COS vor Freigabe als geprueft zurückgelesen; Commit 9466d63 aus letzter Prüfungsnotiz vom 2026-12-11T16:47:16Z. Freigabeskript Exit 0; prod auf exakt 9466d63 vorgespult. Live-version.json meldet deployed_at 2026-12-11T17:23:47.050Z. COS anschließend auf live gesetzt. Beim Start wurde die neuere Seitenbearbeitung 7b5c95d („Omas Schweinsbraten“) nach main abgeglichen; sie war nicht Teil dieser Freigabe. Statuspflege ändert keine Rezeptdaten.
+
+ERGEBNIS: veröffentlicht – Commit 9466d63, Action-Lauf 48835731432: success, http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 9466d639064ba15cded92aaaeafe6e58f7806fcc
+
+Vorherige Tabellenwerte (historisch):
+
+| Feld | Wert |
+|---|---|
+| Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-036 umgesetzt, wartet auf Prüfung auf Vorprod (heger.earth/vorprod/rezepte/). |
 | Letzte Statusaktualisierung | 2026-12-11T17:46:08+01:00 |
 | Zuletzt erledigt | COS-036: Drei Wege für neue Rezepte – Bearbeiten-Seite übernimmt Links ins Formular, rezept-neu.mjs pdf legt Entwürfe aus PDFs an, Link ohne Rezeptdaten ergibt Entwurf; Nachbesserung: Microdata-Rezepte (ichkoche.at) und Chefkoch-Fotos werden gelesen. |
@@ -17,8 +43,6 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Site-Version | Vorprod 9466d63 / 2026-12-11T16:44:53Z; prod 6ec4cbe |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-036 |
-
-## Belege
 
 ### COS-036 Nachbesserung Link-Übernahme, 2026-12-11T17:46:08+01:00
 
