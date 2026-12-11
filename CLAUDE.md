@@ -68,9 +68,10 @@ doppelte ID). Vorschau: `dist/index.html` vor dem Löschen im Browser öffnen (P
 
 ## Neues Rezept
 
-Ablauf siehe `.hermes.md` („Neues Rezept (E-025)“). Kurz: `node rezept-neu.mjs link "<URL>" [--personen 4]
-[--kategorie fleisch] --probe`, dann ohne `--probe`; liest schema.org-Rezeptdaten, lädt und verkleinert das Bild
-und trägt in `rezepte.json` ein. Von Hand nur, wenn der Auftrag es verlangt (Aufbau oben).
+Drei Wege (Eingabe, Web-Link, PDF), Ablauf und Regeln siehe `.hermes.md` („Neues Rezept“). Kurz:
+`node rezept-neu.mjs link "<URL>" | ordner eingang/<name> | pdf eingang/<datei>.pdf [--personen 4] [--kategorie fleisch]
+--probe`, dann ohne `--probe`. Bei `ERGEBNIS: ENTWURF` die Meldung befolgen (wörtlich abschreiben oder Lücke melden).
+Von Hand nur, wenn der Auftrag es verlangt (Aufbau oben).
 
 ## Nur für Claude
 

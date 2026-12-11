@@ -26,42 +26,53 @@ Der Ordnername `claude-seite` ist historisch; er wird von Chief of Staff referen
 
 ## Neues Rezept ergänzen
 
-Neue Rezepte trägt Hermes ein und veröffentlicht sie (E-024/E-025). Es gibt zwei Wege, beide immer mit
-Anzahl der Personen; Mengen werden übernommen, wie die Quelle sie angibt (fehlende bleiben leer):
+Drei Wege (COS-036); jedes Rezept braucht Titel, Anzahl der Personen, Zutaten, Schritte, Foto und Kategorie.
+Mengen werden übernommen, wie die Quelle sie angibt (fehlende bleiben leer, nichts wird geschätzt).
 
-- **Weg 1 – Link zu einer Rezeptseite:** Auftrag im Cockpit (heger.earth/cos, Projekt Rezepte, „ändern erlaubt“),
-  z. B. „Neues Rezept: https://… – eintragen und veröffentlichen“. Hermes führt
-  `node rezept-neu.mjs link "<URL>"` aus; das Skript liest Titel, Bild, Zutaten, Schritte, Personen und Zeit aus den
-  Rezeptdaten der Seite (schema.org). Fehlt die Personenzahl auf der Seite, im Auftrag dazuschreiben („für 4 Personen“). Seiten ohne
-  Rezeptdaten werden aus dem Text gelesen (Abschnitte „Zutaten“ und „Zubereitung“). Fehlt die Personenzahl,
-  legt das Skript einen ausgefüllten Entwurf in `eingang/<name>/` an: dort die Personen eintragen, dann Weg 2.
-- **Weg 2 – eigenes Bild mit Zutaten und Schritten:** Ordner `eingang/_vorlage` kopieren und umbenennen
-  (z. B. `eingang/gulasch`), Foto hineinlegen, `rezept.txt` ausfüllen – geht auch am iPhone in der Dateien-App
-  (iCloud Drive › Dokumente › a.5. Projekte › Rezepte › eingang). Dann Auftrag im Cockpit:
-  „Neues Rezept aus eingang/gulasch – eintragen und veröffentlichen“. Hermes führt
-  `node rezept-neu.mjs ordner eingang/gulasch` aus; der Ordner wandert danach nach `eingang/erledigt/`.
+| Weg | Selbst auf der Seite (sofort live) | Per Auftrag im Cockpit (über Vorprod) |
+|---|---|---|
+| **Eingabe** | heger.earth/rezepte/bearbeiten → „+ Neues Rezept“, Formular ausfüllen | Ordner `eingang/<name>/` mit Foto und `rezept.txt` |
+| **Web-Link** | „+ Neues Rezept“ → Feld „Von Link übernehmen“: füllt das Formular vor, prüfen, Kategorie wählen, speichern | „Neues Rezept: https://… – eintragen und veröffentlichen“ |
+| **PDF** | – | PDF nach `eingang/` legen, „Neues Rezept aus eingang/<datei>.pdf“ |
 
-Fehlt etwas (Titel, Personen, Zutaten, Schritte, Bild), trägt das Skript nichts ein und nennt, was fehlt.
+**Eingabe per Ordner:** `eingang/_vorlage` kopieren und umbenennen (z. B. `eingang/gulasch`), Foto hineinlegen,
+`rezept.txt` ausfüllen – geht auch am iPhone in der Dateien-App (iCloud Drive › Dokumente › a.5. Projekte › Rezepte ›
+eingang). Hermes/Claude führt `node rezept-neu.mjs ordner eingang/gulasch` aus; der Ordner wandert danach nach
+`eingang/erledigt/`.
+
+**Web-Link:** Die Bearbeiten-Seite und `node rezept-neu.mjs link "<URL>"` lesen Titel, Bild, Zutaten, Schritte,
+Personen und Zeit aus den Rezeptdaten der Seite (schema.org), sonst aus den Abschnitten „Zutaten“/„Zubereitung“.
+Fehlt die Personenzahl, im Auftrag dazuschreiben („für 4 Personen“). Findet das Skript gar kein Rezept, legt es einen
+Entwurf `eingang/<name>/` mit `seitentext.txt` an; Hermes/Claude schreibt Zutaten und Schritte daraus wörtlich ab.
+
+**PDF:** `node rezept-neu.mjs pdf eingang/<datei>.pdf` legt den Entwurf `eingang/<name>/` an – `rezept.txt` (Kopf
+vorbefüllt, z. B. Personen), `pdf-text.txt` (Text des PDFs; gescannte PDFs per Texterkennung), `seite-N.png`
+(Seitenbilder) und `bild.jpg` (größtes Foto im PDF) – und verschiebt das PDF nach `pdf/` (bleibt lokal). Hermes/Claude
+überträgt Titel, Quelle, Zutaten und Schritte wörtlich in `rezept.txt` und trägt mit Weg „Ordner“ ein; das Rezept
+verweist auf das PDF. Braucht `poppler` (`brew install poppler`).
+
+Fehlt etwas Pflichtiges, trägt das Skript nichts ein und nennt, was fehlt (`ERGEBNIS: FEHLER` bzw. `ENTWURF`).
 Vorschau ohne Änderung: `--probe`. Kategorie erzwingen: `--kategorie fleisch`.
 
-Von Hand (ohne Skript), z. B. für Zeitschriftenrezepte mit PDF:
+Rezepte per Auftrag gehen über Vorprod:
 
-1. Original-PDF nach `pdf/`, Foto (verkleinert) nach `claude-seite/img/`.
-2. Eintrag in `claude-seite/rezepte.json` anlegen (gleiche Felder wie die vorhandenen).
-3. Optional lokal prüfen: im Ordner `claude-seite` `node build.mjs` ausführen, `dist/index.html` im Browser öffnen.
-4. `STATUS.md` aktualisieren.
-5. **Veröffentlichen:** im Projektordner `./veroeffentlichen.sh "COS-…: Kurze Beschreibung"` ausführen
+1. `STATUS.md` aktualisieren.
+2. **Veröffentlichen:** im Projektordner `./veroeffentlichen.sh "COS-…: Kurze Beschreibung"` ausführen
    (macht Hermes bzw. Claude nach jedem Auftrag selbst). Das Skript baut, committet, pusht auf `main`, wartet auf die
    GitHub Action und prüft die Vorprod-Seite; die letzte Zeile `ERGEBNIS:` sagt, ob alles geklappt hat.
    Live geht es erst nach Prüfung mit `./veroeffentlichen.sh --freigeben <commit>` (siehe `.hermes.md`).
-6. Nach ca. 1 Minute ist die Seite aktualisiert. Kontrolle auf github.com/ernesto-earth/rezepte unter
-   **Actions**: grüner Haken = online, rotes X = Fehler (Log anklicken, siehe Fehlersuche).
+3. Kontrolle auf github.com/ernesto-earth/rezepte unter **Actions**: grüner Haken = online, rotes X = Fehler
+   (Log anklicken, siehe Fehlersuche).
+
+Von Hand (ohne Skript) nur auf ausdrücklichen Auftrag: Eintrag in `claude-seite/rezepte.json` (gleiche Felder wie die
+vorhandenen), Foto verkleinert nach `claude-seite/img/`, prüfen mit `cd claude-seite && node build.mjs`.
 
 ## Rezepte auf der Seite bearbeiten (E-027)
 
 Auf **http://heger.earth/rezepte/bearbeiten/** (Benutzer `ernesto`, Passwort aus dem Secret `REZEPTE_EDIT_PASSWORD`)
 lassen sich alle Rezepte bearbeiten – Foto austauschen, Titel, Personen, Zeit, Kategorie, Zutaten mit Mengen,
-Arbeitsschritte, Tipp – und neue Rezepte anlegen. Jedes Rezept hat unten den Link „Bearbeiten“.
+Arbeitsschritte, Tipp, Link zum Original – und neue Rezepte anlegen, auf Wunsch aus einem Link vorbefüllt
+(„Von Link übernehmen“). Jedes Rezept hat unten den Link „Bearbeiten“.
 Neue Kategorien: im Formular unter „Neue Kategorie“ Name und Farbe angeben – sie wird in `claude-seite/site.js`
 (Liste `CAT`) eingetragen, dem Rezept zugeordnet und erscheint danach überall (Filter, Formular, `rezept-neu.mjs`).
 Das Foto wird im Browser auf 800 px verkleinert (geht auch am iPhone).

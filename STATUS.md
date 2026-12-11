@@ -5,6 +5,30 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
+| Arbeitsstatus | aktiv; COS-036 umgesetzt, wartet auf Prüfung auf Vorprod (heger.earth/vorprod/rezepte/). |
+| Letzte Statusaktualisierung | 2026-12-11T13:46:00+01:00 |
+| Zuletzt erledigt | COS-036: Drei Wege für neue Rezepte – Bearbeiten-Seite übernimmt Links ins Formular, rezept-neu.mjs pdf legt Entwürfe aus PDFs an, Link ohne Rezeptdaten ergibt Entwurf; Regeln und README angepasst. |
+| Nächster Schritt | Ernesto prüft COS-036 auf Vorprod (Bearbeiten → Neues Rezept → „Von Link übernehmen“) und setzt „Geprüft“. |
+| Offene Entscheidung | Abnahme COS-036 durch Ernesto auf Vorprod. |
+| Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-036 ändert nur Bearbeiten-Seite, Skript und Anleitungen. |
+| Prüfstand | offen: Build fehlerfrei, PDF- und Link-Entwurf lokal getestet; Prüfung auf Vorprod durch Ernesto steht aus. |
+| Site-Stand | veröffentlicht: COS-035 mit prod 6ec4cbe bestätigt; keine neue Action nötig, da die ausgelieferten Seitendateien unverändert sind. |
+| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
+| Site-Version | prod 6ec4cbe; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z |
+| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
+| Zuletzt aktualisiert durch | Claude, COS-036 |
+
+## Belege
+
+### COS-036 umgesetzt, 2026-12-11T13:46:00+01:00
+
+Drei Wege für neue Rezepte (Eingabe, Web-Link, PDF). `bearbeiten/index.php`: Feld „Von Link übernehmen“ unter „Neues Rezept“ (schema.org bzw. Seitentext, Foto im Browser verkleinert, nur öffentliche Adressen), Feld „Link zum Original“, Doppelte per Link erkannt, Foto bleibt bei Eingabefehlern erhalten. `rezept-neu.mjs`: Modus `pdf` (Entwurf mit pdf-text.txt, Seitenbildern, bild.jpg; PDF nach pdf/), Link ohne Rezeptdaten legt Entwurf mit seitentext.txt an, Ordner-Weg übernimmt `PDF:`. poppler am Mac Studio installiert. Tests: PDF-Entwurf aus dem Gratin-PDF (Kopie) bis `ordner --probe` (würde kartoffel-kuerbis-gratin eintragen, nichts eingetragen, Testdateien entfernt); Link-Entwurf mit example.com; Bearbeiten-Seite lokal mit GitHub-Attrappe (chefkoch.de vorbefüllt inkl. Foto, interne Adressen abgelehnt, ungültiger/doppelter Link abgelehnt). `node build.mjs` fehlerfrei (10 Rezepte).
+
+Vorherige Tabellenwerte (vor COS-036):
+
+| Feld | Wert |
+|---|---|
+| Projekt | Rezepte |
 | Arbeitsstatus | aktiv; seit E-035 Vorprod (heger.earth/vorprod/rezepte/) und Prod (heger.earth/rezepte/), beide live. |
 | Letzte Statusaktualisierung | 2026-12-10T22:04:52+01:00 |
 | Zuletzt erledigt | COS-035: Von Ernesto geprüften Commit 6ec4cbe erfolgreich nach prod freigegeben; COS auf live gesetzt. |
@@ -17,8 +41,6 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Site-Version | prod 6ec4cbe; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Hermes, COS-035 |
-
-## Belege
 
 ### Erfolgreiche Freigabe COS-035, 2026-12-10T22:04:52+01:00
 

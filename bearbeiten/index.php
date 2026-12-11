@@ -14,6 +14,8 @@ declare(strict_types=1);
  * Ernesto 2026-11-18: Auf Prod geht jede Bearbeitung sofort live. Ist main gleich prod, wird prod vorgespult; liegt auf main
  * noch nicht freigegebener Code, kommt die Datenänderung als eigener Commit auf prod und main übernimmt ihn per Merge.
  * Für lokale Tests: REZEPTE_DATA_DIR und GITHUB_API.
+ * COS-036: „Neues Rezept“ kann aus einem Link vorbefüllt werden (?neu=1&link=…): schema.org-Rezeptdaten bzw. Seitentext
+ * wie rezept-neu.mjs; das Foto wird im Browser auf 800 px verkleinert. Gespeichert wird erst nach Prüfung im Formular.
  */
 
 ini_set('display_errors', '0');
@@ -25,6 +27,8 @@ const DATA_PATH = 'claude-seite/rezepte.json';
 const SITE_JS = 'claude-seite/site.js';
 const IMG_DIR = 'claude-seite/img/';
 const MAX_IMAGE = 1500000; // Bytes nach dem Verkleinern im Browser
+const MAX_LINK_HTML = 4000000;   // Bytes einer Rezeptseite
+const MAX_LINK_IMAGE = 8000000;  // Bytes des Rezeptbilds vor dem Verkleinern
 
 function data_dir(): string {
   $env = getenv('REZEPTE_DATA_DIR');
@@ -194,6 +198,180 @@ function add_category(string $js, string $key, string $label, string $color): st
 }
 function short_time(string $t): string { return trim(str_replace(['Stunden', 'Stunde', 'Minuten'], ['Std.', 'Std.', 'Min.'], $t)); }
 
+// ---------------------------------------------------------------- Link übernehmen (COS-036)
+// Holt eine öffentliche Seite. Nur http/https, nur öffentliche Adressen (keine internen Netze), Weiterleitungen einzeln geprüft.
+function hole_url(string $url, int $max, string $accept): array {
+  for ($hop = 0; $hop < 5; $hop++) {
+    $p = parse_url($url);
+    $scheme = strtolower((string)($p['scheme'] ?? ''));
+    $host = (string)($p['host'] ?? '');
+    if (!in_array($scheme, ['http', 'https'], true) || $host === '' || isset($p['user'])) throw new RuntimeException('kein gültiger Link');
+    $port = (int)($p['port'] ?? ($scheme === 'https' ? 443 : 80));
+    if (!in_array($port, [80, 443], true)) throw new RuntimeException('nur Links auf Port 80/443');
+    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+    if (!$ips) throw new RuntimeException("Adresse $host nicht gefunden");
+    foreach ($ips as $ip) if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) throw new RuntimeException('interne Adressen sind nicht erlaubt');
+    $headers = ['User-Agent: Mozilla/5.0 (Macintosh) AmTisch-Rezepte/1.0', 'Accept-Language: de-AT,de;q=0.9', 'Accept: ' . $accept];
+    $body = ''; $code = 0; $loc = ''; $type = '';
+    if (function_exists('curl_init')) {
+      $ch = curl_init($url);
+      curl_setopt_array($ch, [CURLOPT_HTTPHEADER => $headers, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_RESOLVE => ["$host:$port:{$ips[0]}"], CURLOPT_ENCODING => '',
+        CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$loc, &$type) {
+          if (preg_match('/^location:\s*(.+)$/i', trim($l), $m)) $loc = $m[1];
+          if (preg_match('/^content-type:\s*(.+)$/i', trim($l), $m)) $type = strtolower($m[1]);
+          return strlen($l); },
+        CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$body, $max) { $body .= $d; return strlen($body) > $max ? 0 : strlen($d); }]);
+      curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+    } else {
+      $ctx = stream_context_create(['http' => ['header' => implode("\r\n", $headers), 'follow_location' => 0, 'ignore_errors' => true, 'timeout' => 20]]);
+      $body = (string)@file_get_contents($url, false, $ctx, 0, $max + 1);
+      foreach ($http_response_header ?? [] as $l) {
+        if (preg_match('#^HTTP/\S+ (\d+)#', $l, $m)) $code = (int)$m[1];
+        if (preg_match('/^location:\s*(.+)$/i', $l, $m)) $loc = trim($m[1]);
+        if (preg_match('/^content-type:\s*(.+)$/i', $l, $m)) $type = strtolower(trim($m[1]));
+      }
+    }
+    if ($code >= 300 && $code < 400 && $loc !== '') { $url = absolute_url($loc, $url); continue; }
+    if (strlen($body) > $max) throw new RuntimeException('Seite bzw. Bild ist zu groß');
+    if ($code < 200 || $code >= 300) throw new RuntimeException($code ? "die Seite antwortet mit HTTP $code" : 'die Seite ist nicht erreichbar');
+    return ['body' => $body, 'url' => $url, 'type' => $type];
+  }
+  throw new RuntimeException('zu viele Weiterleitungen');
+}
+function absolute_url(string $rel, string $base): string {
+  if (preg_match('#^https?://#i', $rel)) return $rel;
+  $b = parse_url($base);
+  $root = $b['scheme'] . '://' . $b['host'] . (isset($b['port']) ? ':' . $b['port'] : '');
+  if (str_starts_with($rel, '//')) return $b['scheme'] . ':' . $rel;
+  if (str_starts_with($rel, '/')) return $root . $rel;
+  return $root . preg_replace('#/[^/]*$#', '/', $b['path'] ?? '/') . $rel;
+}
+function decode_text($s): string {
+  $s = (string)$s;
+  $s = preg_replace('/<(br|p|li|div|h\d)\b[^>]*>/i', ' ', $s);
+  $s = strip_tags($s);
+  $s = html_entity_decode(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+  $s = str_replace("\u{00AD}", '', $s);
+  $s = preg_replace(['/\(\(+/u', '/\)\)+/u', '/([a-zäöüß])([.!?])([A-ZÄÖÜ])/u', '/\s+/u', '/\s+([.,;:!?])/u'], ['(', ')', '$1$2 $3', ' ', '$1'], $s);
+  return trim($s);
+}
+function dauer_iso(?string $iso): ?string { // PT1H20M → „1 Stunde 20 Minuten“
+  if (!$iso || !preg_match('/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i', $iso, $m)) return null;
+  $ges = (((int)($m[1] ?? 0)) * 24 + (int)($m[2] ?? 0)) * 60 + (int)($m[3] ?? 0);
+  if (!$ges) return null;
+  $h = intdiv($ges, 60); $min = $ges % 60;
+  return trim(($h ? $h . ' ' . ($h === 1 ? 'Stunde' : 'Stunden') : '') . ($min ? ' ' . $min . ' Minuten' : ''));
+}
+function personen_text($t): string { // "4", "4 servings", "für 4 Personen", "12 Stück"
+  $s = is_array($t) ? implode(' ', array_map('strval', array_filter($t, 'is_scalar'))) : (string)$t;
+  if (!preg_match('/(\d+(?:\s*[–-]\s*\d+)?)/u', $s, $m)) return '';
+  $z = preg_replace('/\s*[–-]\s*/u', '–', $m[1]);
+  if (preg_match('/stück|stk/iu', $s)) return "$z Stück";
+  if (preg_match('/portion/iu', $s)) return "$z Portionen";
+  return $z . ($z === '1' ? ' Person' : ' Personen');
+}
+function liste($x): array { return is_array($x) && array_is_list($x) ? $x : ($x === null || $x === '' ? [] : [$x]); }
+function meta_tag(string $html, string $name): string {
+  $n = preg_quote($name, '/');
+  if (preg_match("/<meta[^>]+(?:property|name)=[\"']{$n}[\"'][^>]*content=[\"']([^\"']*)[\"']/i", $html, $m)
+    || preg_match("/<meta[^>]+content=[\"']([^\"']*)[\"'][^>]*(?:property|name)=[\"']{$n}[\"']/i", $html, $m)) return decode_text($m[1]);
+  return '';
+}
+// Rückfall ohne Rezeptdaten: Abschnitt „Zutaten“ bis „Zubereitung“ und die Schritte danach (wie rezept-neu.mjs).
+function aus_seitentext(string $html): ?array {
+  $t = preg_replace('/<(script|style|noscript|svg|nav|footer|form)\b[\s\S]*?<\/\1>/i', ' ', $html);
+  $t = preg_replace(['/<li\b[^>]*>/i', '/<h[1-6]\b[^>]*>/i', '/<\/?(p|div|br|tr|dt|dd|ul|ol|section|article|h[1-6]|li|table|header|aside)\b[^>]*>/i'], ["\n• ", "\n# ", "\n"], $t);
+  $z = [];
+  foreach (explode("\n", $t) as $l) {
+    $kopf = str_starts_with(ltrim($l), '#'); $li = str_starts_with(ltrim($l), '•');
+    $x = decode_text(preg_replace('/^\s*[#•]\s*/u', '', $l));
+    if ($x !== '') $z[] = ['t' => $x, 'kopf' => $kopf, 'li' => $li];
+  }
+  $iz = $ib = -1;
+  foreach ($z as $i => $x) if ($iz < 0 && preg_match('/^zutaten\b/iu', $x['t']) && mb_strlen($x['t']) < 60) $iz = $i;
+  if ($iz < 0) return null;
+  foreach ($z as $i => $x) if ($ib < 0 && $i > $iz && preg_match("/^(zubereitung|anleitung|so geht'?s|so wird'?s gemacht|arbeitsschritte)\b/iu", $x['t']) && mb_strlen($x['t']) < 60) $ib = $i;
+  if ($ib < 0) return null;
+  $block = array_values(array_filter(array_slice($z, $iz + 1, $ib - $iz - 1), fn($x) => mb_strlen($x['t']) < 140));
+  $mitLi = (bool)array_filter($block, fn($x) => $x['li']);
+  $zutaten = array_map(fn($x) => $x['t'], $mitLi ? array_filter($block, fn($x) => $x['li'] || preg_match('/:$/u', $x['t'])) : $block);
+  $schritte = [];
+  foreach (array_slice($z, $ib + 1) as $x) {
+    if (($x['kopf'] && $schritte) || preg_match('/^(tipp|tipps|guten appetit|das könnte|weitere rezepte|ähnliche rezepte|teilen|kommentar|bewertung|newsletter|produkte)/iu', $x['t']) || count($schritte) >= 30) break;
+    if ($x['kopf'] || mb_strlen($x['t']) < 15) continue;
+    $schritte[] = preg_replace('/^\d+[.)]\s*/u', '', $x['t']);
+  }
+  if (!$zutaten || !$schritte) return null;
+  $alles = implode("\n", array_map(fn($x) => $x['t'], $z));
+  $ertrag = preg_match('/\d.*?(portion|person|stück)\w*/iu', $z[$iz]['t'], $m) || preg_match('/\d+(?:\s*[–-]\s*\d+)?\s*(portionen|personen|stück)/iu', $alles, $m) ? $m[0] : '';
+  $zeit = null;
+  if (preg_match('/(zubereitungszeit|gesamtzeit|kochzeit|dauer)\D{0,25}(\d+(?:[,.]\d+|½)?)\s*(std|stunden?|h\b|min)/iu', $alles, $m))
+    $zeit = preg_match('/^min/i', $m[3]) ? "{$m[2]} Minuten" : $m[2] . ($m[2] === '1' ? ' Stunde' : ' Stunden');
+  return ['_seitentext' => true, '_zeit' => $zeit, 'recipeYield' => $ertrag, 'recipeIngredient' => array_values($zutaten), 'recipeInstructions' => $schritte];
+}
+// Liefert [Rezept für das Formular, Bild als data-URL oder '', Hinweis, Hinweis ist Fehler]
+function aus_link(string $link): array {
+  $seite = hole_url($link, MAX_LINK_HTML, 'text/html,application/xhtml+xml');
+  $html = $seite['body']; $url = $seite['url'];
+  $knoten = [];
+  if (preg_match_all('/<script[^>]*type=["\']application\/ld\+json["\'][^>]*>([\s\S]*?)<\/script>/i', $html, $mm)) {
+    foreach ($mm[1] as $j) {
+      $walk = function ($x) use (&$walk, &$knoten) {
+        if (!is_array($x)) return;
+        if (array_is_list($x)) { foreach ($x as $y) $walk($y); return; }
+        $knoten[] = $x; if (isset($x['@graph'])) $walk($x['@graph']);
+      };
+      $walk(json_decode(trim($j), true));
+    }
+  }
+  $r = null;
+  foreach ($knoten as $k) if (in_array('Recipe', liste($k['@type'] ?? null), true)) { $r = $k; break; }
+  $r = $r ?? aus_seitentext($html);
+  $host = preg_replace('/^www\./', '', (string)parse_url($url, PHP_URL_HOST));
+  $seitentitel = meta_tag($html, 'og:title') ?: (preg_match('/<title[^>]*>([\s\S]*?)<\/title>/i', $html, $m) ? decode_text($m[1]) : '');
+  $titel = decode_text(($r['name'] ?? '') ?: preg_split('/\s[|–-]\s/u', $seitentitel)[0]);
+  $desc = decode_text(($r['description'] ?? '') ?: meta_tag($html, 'og:description'));
+  $schritte = [];
+  $schritt = function ($s) use (&$schritt, &$schritte) {
+    if (is_string($s)) $schritte[] = decode_text($s);
+    elseif (is_array($s) && isset($s['itemListElement'])) foreach (liste($s['itemListElement']) as $x) $schritt($x);
+    elseif (is_array($s) && isset($s['text'])) $schritte[] = decode_text($s['text']);
+  };
+  foreach (liste($r['recipeInstructions'] ?? null) as $s) $schritt($s);
+  $autor = implode(', ', array_filter(array_map(fn($a) => decode_text(is_array($a) ? ($a['name'] ?? '') : $a), liste($r['author'] ?? null))));
+  $verlag = '';
+  foreach (liste($r['publisher'] ?? null) as $p) if (is_array($p) && !empty($p['name'])) { $verlag = decode_text($p['name']); break; }
+  $zeit = dauer_iso($r['totalTime'] ?? null) ?? dauer_iso($r['cookTime'] ?? null) ?? ($r['_zeit'] ?? null);
+  $rezept = [
+    'title' => $titel, 'subtitle' => mb_strlen($desc) <= 90 ? $desc : '',
+    'portions' => personen_text($r['recipeYield'] ?? ''), 'time' => $zeit ?? '',
+    'author' => $autor, 'source' => $verlag ?: (meta_tag($html, 'og:site_name') ?: $host), 'url' => $url,
+    'ingredients' => array_values(array_filter(array_map(fn($t) => ['t' => decode_text($t)], liste($r['recipeIngredient'] ?? $r['ingredients'] ?? null)), fn($i) => $i['t'] !== '')),
+    'steps' => array_values(array_filter($schritte)), 'tip' => '', 'categories' => [],
+  ];
+  $bild_url = '';
+  foreach (liste($r['image'] ?? null) as $b) { $bild_url = is_array($b) ? (string)($b['url'] ?? '') : (string)$b; if ($bild_url) break; }
+  $bild_url = $bild_url ?: meta_tag($html, 'og:image');
+  $bild = '';
+  if ($bild_url) {
+    try {
+      $b = hole_url(absolute_url($bild_url, $url), MAX_LINK_IMAGE, 'image/avif,image/webp,image/*');
+      $mime = class_exists('finfo') ? (new finfo(FILEINFO_MIME_TYPE))->buffer($b['body']) : trim(explode(';', $b['type'])[0]);
+      if (str_starts_with((string)$mime, 'image/') && $mime !== 'image/svg+xml') $bild = 'data:' . $mime . ';base64,' . base64_encode($b['body']);
+    } catch (Throwable $e) { /* ohne Bild weiter */ }
+  }
+  $fehlt = [];
+  if (!$rezept['portions']) $fehlt[] = 'Personen';
+  if (!$rezept['ingredients']) $fehlt[] = 'Zutaten';
+  if (!$rezept['steps']) $fehlt[] = 'Schritte';
+  if (!$bild) $fehlt[] = 'Foto';
+  if (!$r) $hinweis = 'Auf der Seite stehen keine Rezeptdaten. Übernommen wurden nur Titel' . ($bild ? ' und Foto' : '') . ' – Zutaten und Schritte bitte selbst eintragen oder im Cockpit einen Auftrag anlegen („Neues Rezept aus Link …“); der legt einen Entwurf zum Abschreiben an.';
+  else $hinweis = 'Aus ' . $host . ' übernommen' . (!empty($r['_seitentext']) ? ' (aus dem Seitentext gelesen, nicht aus Rezeptdaten – bitte besonders genau prüfen)' : '')
+    . '. Bitte alles prüfen' . ($fehlt ? ', ergänzen (' . implode(', ', $fehlt) . ' fehlt in der Quelle – nur eintragen, was das Original nennt)' : '') . ' und eine Kategorie wählen.';
+  return [$rezept, $bild, $hinweis, !$r];
+}
+
 function fail(int $code, string $msg): void { http_response_code($code); page('Fehler', '<p class="err">' . h($msg) . '</p><p><a href="./">Zurück</a></p>'); exit; }
 
 function page(string $title, string $body): void {
@@ -221,14 +399,22 @@ textarea{min-height:180px;resize:vertical}.row{display:grid;grid-template-column
 .btn{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:12px 22px;font:600 16px inherit;cursor:pointer;justify-self:start}
 .btn.sec{background:transparent;color:var(--ink);border:1px solid var(--edge)}.ok{background:#ECFDF3;border:1px solid #A7E3BD;padding:14px;border-radius:12px}
 .err{background:#FEF2F2;border:1px solid #F5B5B5;padding:14px;border-radius:12px}.muted{color:var(--muted)}
+.info{background:#FFF7ED;border:1px solid #F6C9A6;padding:14px;border-radius:12px}
+form.link{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}form.link label{flex:1;min-width:240px}
 @media(max-width:640px){.row{grid-template-columns:1fr}h1{font-size:28px}}
 CSS;
 
-function form(array $r, array $cats, bool $neu): string {
+function link_form(string $link = ''): string {
+  return '<form class="link" method="get" action="./"><input type="hidden" name="neu" value="1">'
+    . '<label>Von Link übernehmen <small>Adresse einer Rezeptseite – füllt das Formular vor, gespeichert wird erst nach dem Prüfen</small>'
+    . '<input type="text" name="link" inputmode="url" placeholder="https://…" value="' . h($link) . '"></label>'
+    . '<button class="btn sec" type="submit">Übernehmen</button></form>';
+}
+function form(array $r, array $cats, bool $neu, string $vorbild = '', string $vorspann = ''): string {
   $c = '';
   foreach ($cats as $k => $label) $c .= '<label><input type="checkbox" name="cat[]" value="' . h($k) . '"' . (in_array($k, $r['categories'] ?? [], true) ? ' checked' : '') . '> ' . h($label) . '</label>';
   $img = !empty($r['image']) ? '<img id="preview" src="../' . h($r['image']) . '" alt="">' : '<img id="preview" alt="" hidden>';
-  return '<h1>' . ($neu ? 'Neues Rezept' : h($r['title'])) . '</h1>'
+  return '<h1>' . ($neu ? 'Neues Rezept' : h($r['title'])) . '</h1>' . $vorspann
     . '<form method="post" action="./' . ($neu ? '?neu=1' : '?id=' . h($r['id'])) . '" id="f">'
     . '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '"><input type="hidden" name="foto" id="foto">'
     . '<div class="photo">' . $img . '<label>Foto ' . ($neu ? '' : 'austauschen ') . '<small>JPG, PNG oder HEIC; wird auf 800 px verkleinert</small><input type="file" id="datei" accept="image/*"></label></div>'
@@ -244,17 +430,22 @@ function form(array $r, array $cats, bool $neu): string {
     . '<label>Tipp<input type="text" name="tip" value="' . h($r['tip'] ?? '') . '"></label>'
     . '<div class="row"><label>Quelle<input type="text" name="source" value="' . h($r['source'] ?? 'Eigenes Rezept') . '"></label>'
     . '<label>Autor<input type="text" name="author" value="' . h($r['author'] ?? '') . '"></label></div>'
+    . '<label>Link zum Original <small>optional</small><input type="text" name="url" inputmode="url" value="' . h($r['url'] ?? '') . '"></label>'
     . '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Speichern und veröffentlichen</button><a class="btn sec" href="./">Abbrechen</a></div>'
     . '<p class="muted" style="margin:0">Nach dem Speichern ist die Änderung in etwa 1–2 Minuten auf der Rezeptseite.</p></form>'
+    . ($vorbild !== '' ? '<script type="application/json" id="vorbild">' . json_encode($vorbild, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>' : '')
     . <<<'JS'
 <script>
 const datei=document.getElementById('datei'),foto=document.getElementById('foto'),prev=document.getElementById('preview'),f=document.getElementById('f');
+const klein=(bmp)=>{const w=bmp.naturalWidth||bmp.width,hh=bmp.naturalHeight||bmp.height,s=Math.min(1,800/Math.max(w,hh));
+  const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(hh*s);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.82);
+  foto.value=url;prev.src=url;prev.hidden=false;};
 datei.addEventListener('change',async()=>{const file=datei.files[0];if(!file)return;
-  try{const bmp=await createImageBitmap(file);const s=Math.min(1,800/Math.max(bmp.width,bmp.height));
-    const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
-    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.82);
-    foto.value=url;prev.src=url;prev.hidden=false;}
+  try{klein(await createImageBitmap(file));}
   catch(e){alert('Dieses Bild kann der Browser nicht lesen. Bitte als JPG oder PNG versuchen.');datei.value='';}});
+const vb=document.getElementById('vorbild');
+if(vb){const im=new Image();im.onload=()=>{try{klein(im);}catch(e){}};im.src=JSON.parse(vb.textContent);}
 f.addEventListener('submit',()=>{f.querySelector('button[type=submit]').disabled=true;f.querySelector('button[type=submit]').textContent='Wird gespeichert …';});
 </script>
 JS;
@@ -288,6 +479,8 @@ try {
     $r['tip'] = trim((string)($_POST['tip'] ?? ''));
     $r['source'] = trim((string)($_POST['source'] ?? '')) ?: 'Eigenes Rezept';
     $r['author'] = trim((string)($_POST['author'] ?? ''));
+    $link = trim((string)($_POST['url'] ?? ''));
+    if ($link === '') unset($r['url']); else $r['url'] = $link;
     $sel = array_values(array_filter((array)($_POST['cat'] ?? []), fn($k) => isset($cats[$k])));
     $newcat = trim(preg_replace('/\s+/u', ' ', (string)($_POST['newcat'] ?? '')));
     $newcolor = strtoupper((string)($_POST['newcolor'] ?? ''));
@@ -307,7 +500,9 @@ try {
     if (!array_filter($r['ingredients'], fn($i) => isset($i['t']))) $fehler[] = 'keine Zutaten';
     if (!$r['steps']) $fehler[] = 'keine Schritte';
     if (!$sel) $fehler[] = 'bitte mindestens eine Kategorie wählen';
+    if ($link !== '' && !preg_match('#^https?://[^\s<>"]+$#i', $link)) $fehler[] = 'Link zum Original ungültig (muss mit http:// oder https:// beginnen)';
     if ($neu) foreach ($all as $x) if (mb_strtolower($x['title']) === mb_strtolower($r['title'])) $fehler[] = 'ein Rezept mit diesem Titel gibt es schon';
+    if ($neu && $link !== '') foreach ($all as $x) if (($x['url'] ?? '') === $link) $fehler[] = 'dieses Rezept (gleicher Link) gibt es schon: ' . $x['title'];
 
     $foto = (string)($_POST['foto'] ?? '');
     $bild = null;
@@ -319,7 +514,8 @@ try {
     if ($fehler) {
       $r['categories'] = $sel;
       http_response_code(422);
-      page('Bitte ergänzen', '<p class="err">Nicht gespeichert: ' . h(implode(' · ', $fehler)) . '</p>' . form($r, $cats, $neu)); exit;
+      // ein schon gewähltes Foto bleibt erhalten
+      page('Bitte ergänzen', '<p class="err">Nicht gespeichert: ' . h(implode(' · ', $fehler)) . '</p>' . form($r, $cats, $neu, $bild ? 'data:image/jpeg;base64,' . base64_encode($bild) : '')); exit;
     }
 
     if ($neu) {
@@ -378,7 +574,17 @@ try {
 
   $all = load_recipes();
   $cats = categories();
-  if ($neu) { page('Neues Rezept', form(['categories' => [], 'ingredients' => [], 'steps' => []], $cats, true)); exit; }
+  if ($neu) {
+    $leer = ['categories' => [], 'ingredients' => [], 'steps' => []];
+    $link = trim((string)($_GET['link'] ?? ''));
+    if ($link === '') { page('Neues Rezept', form($leer, $cats, true, '', link_form())); exit; }
+    if (!preg_match('#^https?://#i', $link)) $link = 'https://' . $link;
+    foreach ($all as $x) if (($x['url'] ?? '') === $link)
+      { page('Neues Rezept', '<h1>Neues Rezept</h1><p class="info">Dieses Rezept ist schon in der Sammlung: <a href="./?id=' . h($x['id']) . '">' . h($x['title']) . '</a></p>' . link_form($link)); exit; }
+    try { [$vor, $bild, $hinweis, $nichts] = aus_link($link); }
+    catch (Throwable $e) { page('Neues Rezept', form($leer, $cats, true, '', '<p class="err">Link konnte nicht gelesen werden: ' . h($e->getMessage()) . '.</p>' . link_form($link))); exit; }
+    page('Neues Rezept', form($vor, $cats, true, $bild, '<p class="' . ($nichts ? 'err' : 'info') . '">' . h($hinweis) . '</p>' . link_form($link))); exit;
+  }
   if ($id !== '') {
     foreach ($all as $r) if (($r['id'] ?? '') === $id) { page($r['title'], '<p><a href="../#rezept/' . h($id) . '">← Zum Rezept</a></p>' . form($r, $cats, false)); exit; }
     fail(404, 'Rezept nicht gefunden.');

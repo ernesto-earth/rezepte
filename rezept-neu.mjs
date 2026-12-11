@@ -11,6 +11,14 @@
 //     Der Ordner enthält ein Bild (jpg, png, heic) und rezept.txt (Vorlage: eingang/_vorlage/rezept.txt).
 //     Nach dem Eintragen wird der Ordner nach eingang/erledigt/ verschoben.
 //
+//   Weg 3 – PDF mit dem Rezept (z. B. Zeitschriftenseite):
+//     node rezept-neu.mjs pdf eingang/<datei>.pdf
+//     Legt den Entwurf eingang/<name>/ an: rezept.txt (Kopf vorbefüllt), pdf-text.txt (Text des PDFs),
+//     seite-N.png (Seitenbilder zum Nachsehen) und bild.jpg (größtes Foto im PDF). Das PDF wandert nach pdf/.
+//     Zutaten und Schritte werden danach WÖRTLICH aus dem PDF in rezept.txt übertragen; eingetragen wird mit Weg 2.
+//
+//   Link ohne Rezeptdaten: statt abzubrechen entsteht ebenso ein Entwurf (seitentext.txt statt pdf-text.txt).
+//
 //   --probe  zeigt nur, was eingetragen würde, und ändert nichts.
 //
 // Pflicht: Anzahl der Personen. Mengen werden übernommen, wie die Quelle sie angibt; fehlende bleiben leer.
@@ -44,8 +52,8 @@ const probe = flag('--probe');
 const katOpt = opt('--kategorie');
 const persOpt = opt('--personen');
 const [modus, ziel] = args;
-if (!['link', 'ordner'].includes(modus) || !ziel)
-  stop('Aufruf: node rezept-neu.mjs link "<URL>"  oder  node rezept-neu.mjs ordner eingang/<name>  [--kategorie …] [--personen N] [--probe]');
+if (!['link', 'ordner', 'pdf'].includes(modus) || !ziel)
+  stop('Aufruf: node rezept-neu.mjs link "<URL>"  |  ordner eingang/<name>  |  pdf eingang/<datei>.pdf  [--kategorie …] [--personen N] [--probe]');
 
 // ---- Hilfen ------------------------------------------------------------------------------
 const KATEGORIEN = (() => {
@@ -115,6 +123,34 @@ function bildSpeichern(quelle, id, ziel = path.join(IMG_DIR, `${id}.jpg`)) { // 
   return `img/${id}.jpg`;
 }
 
+// ---- Entwürfe (eingang/<name>/) ---------------------------------------------------------
+// Ein Entwurf ist ein Ordner für Weg 2: rezept.txt plus bild.jpg, dazu der Quelltext zum Abschreiben.
+// Endet immer mit „ERGEBNIS: ENTWURF – …“ (Exit-Code 3); eingetragen wird nichts.
+const entwurfEnde = msg => { console.log(`ERGEBNIS: ENTWURF – ${msg}`); process.exit(3); };
+function entwurfOrdner(name) {
+  const dir = path.join(ROOT, 'eingang', name);
+  if (fs.existsSync(dir)) entwurfEnde(`Entwurf eingang/${name} gibt es schon – dort weiterarbeiten. Nicht veröffentlichen.`);
+  return dir;
+}
+function rezeptTxt(k) {
+  return [
+    ...k.kommentar.map(z => `# ${z}`), '',
+    `Titel: ${k.title || ''}`, `Untertitel: ${k.subtitle || ''}`,
+    ...(k.portions ? [] : ['# Personen FEHLT – nur eintragen, wenn die Quelle sie nennt']), `Personen: ${k.portions || ''}`,
+    `Zeit: ${k.time && k.time !== 'Gesamtzeit nicht angegeben' ? k.time : ''}`, `Kategorie: ${(k.kats || []).join(', ')}`,
+    `Quelle: ${k.source || ''}`, `Link: ${k.url || ''}`, ...(k.pdf ? [`PDF: ${k.pdf}`] : []), `Autor: ${k.author || ''}`,
+    `Tipp: ${k.tip || ''}`, '', 'Zutaten:',
+    '# Eine Zutat pro Zeile, Menge zuerst, wörtlich wie in der Quelle. Zwischenüberschrift mit Doppelpunkt, z. B. „Für die Sauce:“',
+    ...(k.ingredients || []).map(i => i.h ? `${i.h}:` : `- ${i.t}`), '', 'Schritte:',
+    ...(k.steps || []).map((s, n) => `${n + 1}. ${s}`), '',
+  ].join('\n');
+}
+const personenImText = t => {
+  const m = String(t).match(/(?:für|zutaten für)\s+(\d+(?:\s*[–-]\s*\d+)?)\s*(personen|portionen|stück)/i)
+    || String(t).match(/\b(\d+(?:\s*[–-]\s*\d+)?)\s*(personen|portionen)\b/i);
+  return m ? personen(`${m[1]} ${m[2]}`) : null;
+};
+
 // ---- Weg 1, Rückfall: Seiten ohne Rezeptdaten -------------------------------------------
 // Liest den sichtbaren Text: Abschnitt „Zutaten“ bis „Zubereitung“, danach die Schritte bis zur nächsten
 // Überschrift; Titel, Bild und Beschreibung aus den Vorschau-Angaben der Seite (og:…).
@@ -173,7 +209,7 @@ async function ausLink(url) {
     try { const walk = x => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { knoten.push(x); if (x['@graph']) walk(x['@graph']); } }; walk(JSON.parse(m[1].trim())); } catch {}
   }
   const r = knoten.find(x => [].concat(x['@type'] || []).includes('Recipe')) || ausSeitentext(html);
-  if (!r) stop('Auf der Seite wurden weder Rezeptdaten (schema.org) noch die Abschnitte „Zutaten“ und „Zubereitung“ gefunden. Bitte Weg 2 verwenden: Bild in eingang/ legen und Zutaten/Schritte in rezept.txt eintragen.');
+  if (!r) await linkEntwurf(u, html, holen);
   if (r._seitentext) console.log('Hinweis: keine Rezeptdaten auf der Seite – Zutaten und Schritte aus dem Seitentext gelesen, bitte mit --probe kontrollieren.');
 
   const title = decode(r.name);
@@ -203,6 +239,109 @@ async function ausLink(url) {
   };
 }
 
+// Link ohne lesbares Rezept: Entwurf mit Titel, Bild und dem sichtbaren Seitentext zum Abschreiben.
+async function linkEntwurf(u, html, holen) {
+  const meta = name => {
+    const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, 'i'))
+      || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`, 'i'));
+    return m ? decode(m[1]) : '';
+  };
+  const titel = meta('og:title').split(/\s[|–-]\s/)[0] || decode((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1]).split(/\s[|–-]\s/)[0];
+  const text = html.replace(/<(script|style|noscript|svg|nav|footer|form|header)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<li\b[^>]*>/gi, '\n• ').replace(/<\/?(p|div|br|tr|dt|dd|ul|ol|section|article|h[1-6]|li|table|aside)\b[^>]*>/gi, '\n')
+    .split('\n').map(decode).filter(Boolean).join('\n');
+  const name = slug(titel || u.pathname.split('/').filter(Boolean).pop() || u.hostname);
+  const grund = 'Auf der Seite stehen keine Rezeptdaten (schema.org) und keine erkennbaren Abschnitte „Zutaten“/„Zubereitung“.';
+  if (probe) entwurfEnde(`${grund} Ohne --probe entsteht der Entwurf eingang/${name}/ mit seitentext.txt zum Abschreiben.`);
+  const dir = entwurfOrdner(name);
+  fs.mkdirSync(dir, { recursive: true });
+  const bild = meta('og:image');
+  let bildHinweis = 'bild.jpg aus der Seite übernommen';
+  if (bild) {
+    try {
+      const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rezept-')), 'bild');
+      fs.writeFileSync(tmp, Buffer.from(await (await holen(new URL(bild, u).href, 'Rezeptbild')).arrayBuffer()));
+      bildSpeichern(tmp, name, path.join(dir, 'bild.jpg'));
+    } catch { bildHinweis = 'kein Bild geladen – bitte bild.jpg dazulegen'; }
+  } else bildHinweis = 'kein Bild auf der Seite – bitte bild.jpg dazulegen';
+  fs.writeFileSync(path.join(dir, 'seitentext.txt'), text + '\n');
+  fs.writeFileSync(path.join(dir, 'rezept.txt'), rezeptTxt({
+    kommentar: [`Entwurf aus ${u.href} (${new Date().toISOString().slice(0, 10)}).`,
+      'Zutaten, Schritte, Personen und Zeit WÖRTLICH aus seitentext.txt übertragen – nichts ergänzen oder schätzen.',
+      `Dann: node rezept-neu.mjs ordner eingang/${name} --probe`],
+    title: titel, source: decode(meta('og:site_name')) || u.hostname.replace(/^www\./, ''), url: u.href,
+    portions: persOpt ? personen(persOpt) : personenImText(text),
+  }));
+  entwurfEnde(`${grund} Entwurf eingang/${name}/ angelegt (rezept.txt, seitentext.txt; ${bildHinweis}). Nächster Schritt: Zutaten und Schritte wörtlich aus seitentext.txt in rezept.txt übertragen, dann „node rezept-neu.mjs ordner eingang/${name} --probe“. Fehlt in der Quelle etwas Pflichtiges (z. B. Personen): nicht schätzen, melden.`);
+}
+
+// ---- Weg 3: PDF --------------------------------------------------------------------------
+function werkzeug(name) {
+  for (const d of ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin']) if (fs.existsSync(path.join(d, name))) return path.join(d, name);
+  stop(`${name} fehlt (am Mac: brew install poppler).`);
+}
+function ausPdf(rel) {
+  const datei = path.resolve(ROOT, rel);
+  if (!datei.startsWith(path.join(ROOT, 'eingang') + path.sep) || !/\.pdf$/i.test(datei) || !fs.existsSync(datei))
+    stop(`PDF ${rel} nicht gefunden (erwartet: eingang/<datei>.pdf).`);
+  const pdfName = path.basename(datei).normalize('NFC');
+  if (fs.existsSync(path.join(ROOT, 'pdf', pdfName))) stop(`pdf/${pdfName} gibt es schon – Rezept schon vorhanden oder Datei umbenennen.`);
+  const name = slug(pdfName.replace(/\.pdf$/i, ''));
+  const run = (cmd, a) => execFileSync(werkzeug(cmd), a, { encoding: 'utf8', maxBuffer: 64 << 20 });
+
+  let text = run('pdftotext', ['-enc', 'UTF-8', datei, '-']).replace(/\f/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const seiten = +(run('pdfinfo', [datei]).match(/^Pages:\s+(\d+)/m) || [0, 0])[1];
+  // Fotos im PDF: das größte (Breite × Höhe) wird bild.jpg
+  const fotos = run('pdfimages', ['-list', datei]).split('\n').slice(2).map(z => z.trim().split(/\s+/))
+    .filter(f => f[2] === 'image' && +f[3] >= 200 && +f[4] >= 150).map(f => ({ seite: +f[0], nr: +f[1], flaeche: +f[3] * +f[4] }))
+    .sort((a, b) => b.flaeche - a.flaeche);
+  const kopf = text.split('\n').map(z => z.trim()).filter(Boolean);
+  if (probe) {
+    console.log(`PDF: ${seiten} Seite(n), ${text.length} Zeichen Text, ${fotos.length ? `Foto${fotos.length > 1 ? ` (größtes von ${fotos.length})` : ''} auf Seite ${fotos[0].seite}` : 'kein Foto – Seitenbild wird verwendet'}.`);
+    console.log(`Textanfang: ${kopf.slice(0, 6).join(' | ')}`);
+    entwurfEnde(`Probe – ohne --probe entsteht der Entwurf eingang/${name}/ (rezept.txt, pdf-text.txt, Seitenbilder, bild.jpg); das PDF wandert nach pdf/.`);
+  }
+  const dir = entwurfOrdner(name);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rezept-pdf-'));
+  run('pdftoppm', ['-r', '110', '-png', '-l', '6', datei, path.join(dir, 'seite')]);
+  let textHinweis = '';
+  if (text.replace(/\s/g, '').length < 80) { // gescanntes PDF: Texterkennung, falls tesseract da ist
+    const tess = ['/opt/homebrew/bin/tesseract', '/usr/local/bin/tesseract'].find(f => fs.existsSync(f));
+    if (tess) {
+      const ocr = fs.readdirSync(dir).filter(f => /^seite-\d+\.png$/.test(f)).sort().map(f => {
+        try { return execFileSync(tess, [path.join(dir, f), '-', '-l', 'deu'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); }
+        catch { return execFileSync(tess, [path.join(dir, f), '-'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); }
+      }).join('\n');
+      text = ocr.trim(); textHinweis = ' Das PDF enthält keinen Text; pdf-text.txt stammt aus der Texterkennung – beim Abschreiben mit den Seitenbildern abgleichen.';
+    } else textHinweis = ' Das PDF enthält keinen Text – aus den Seitenbildern abschreiben.';
+  }
+  fs.writeFileSync(path.join(dir, 'pdf-text.txt'), text + '\n');
+  let bildHinweis = 'bild.jpg ist das größte Foto im PDF';
+  if (fotos.length) {
+    const f = fotos[0];
+    run('pdfimages', ['-f', String(f.seite), '-l', String(f.seite), '-png', datei, path.join(tmp, 'f')]);
+    const kand = fs.readdirSync(tmp).filter(x => /\.png$/.test(x)).map(x => path.join(tmp, x));
+    // pdfimages nummeriert pro Aufruf ab 0; die richtige Datei ist die mit derselben Größe
+    const groesse = x => { const o = execFileSync('/usr/bin/sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', x], { encoding: 'utf8' }); return +(o.match(/pixelWidth: (\d+)/) || [])[1] * +(o.match(/pixelHeight: (\d+)/) || [])[1]; };
+    const treffer = kand.find(x => fs.existsSync('/usr/bin/sips') ? groesse(x) === f.flaeche : true) || kand[0];
+    bildSpeichern(treffer, name, path.join(dir, 'bild.jpg'));
+  } else {
+    const erste = fs.readdirSync(dir).filter(x => /^seite-\d+\.png$/.test(x)).sort()[0];
+    bildSpeichern(path.join(dir, erste), name, path.join(dir, 'bild.jpg'));
+    bildHinweis = 'kein Foto im PDF – bild.jpg ist die erste Seite, bitte durch ein Foto ersetzen';
+  }
+  fs.renameSync(datei, path.join(ROOT, 'pdf', pdfName));
+  fs.writeFileSync(path.join(dir, 'rezept.txt'), rezeptTxt({
+    kommentar: [`Entwurf aus pdf/${pdfName} (${new Date().toISOString().slice(0, 10)}).`,
+      'Titel, Untertitel, Personen, Zeit, Quelle, Zutaten, Schritte und Tipp WÖRTLICH aus pdf-text.txt bzw. den Seitenbildern übertragen –',
+      'Mengen genau wie im PDF, nichts ergänzen oder schätzen. Quelle z. B. „GUSTO, 24. September 2026, Seite 20“.',
+      `Dann: node rezept-neu.mjs ordner eingang/${name} --probe`],
+    title: '', portions: persOpt ? personen(persOpt) : personenImText(text), pdf: `Rezepte/pdf/${pdfName}`,
+  }));
+  entwurfEnde(`Entwurf eingang/${name}/ angelegt (rezept.txt, pdf-text.txt, ${fs.readdirSync(dir).filter(x => /^seite-/.test(x)).length} Seitenbild(er); ${bildHinweis}); PDF liegt jetzt in pdf/${pdfName}.${textHinweis} Nächster Schritt: rezept.txt wörtlich aus dem PDF ausfüllen, dann „node rezept-neu.mjs ordner eingang/${name} --probe“. Fehlt im PDF etwas Pflichtiges (z. B. Personen): nicht schätzen, melden.`);
+}
+
 // ---- Weg 2: Eingangsordner --------------------------------------------------------------
 function ausOrdner(rel) {
   const dir = path.resolve(ROOT, rel);
@@ -210,7 +349,8 @@ function ausOrdner(rel) {
     stop(`Ordner ${rel} nicht gefunden (erwartet: eingang/<name>).`);
   const txt = path.join(dir, 'rezept.txt');
   if (!fs.existsSync(txt)) stop(`In ${rel} fehlt rezept.txt (Vorlage: eingang/_vorlage/rezept.txt).`);
-  const bild = fs.readdirSync(dir).find(f => /\.(jpe?g|png|heic|webp)$/i.test(f) && !f.startsWith('.'));
+  const bilder = fs.readdirSync(dir).filter(f => /\.(jpe?g|png|heic|webp)$/i.test(f) && !f.startsWith('.') && !/^seite-\d+\./i.test(f));
+  const bild = bilder.find(f => /^bild\./i.test(f)) || bilder[0];
   if (!bild) stop(`In ${rel} fehlt ein Bild (jpg, png oder heic).`);
 
   const kopf = {}, ingredients = [], steps = [];
@@ -237,7 +377,7 @@ function ausOrdner(rel) {
     title: kopf.titel || kopf.title || '', subtitle: kopf.untertitel || '',
     portions: p ? personen(/^\d+(\s*[–-]\s*\d+)?$/.test(p) ? `${p} ${kopf.portionen && !kopf.personen ? 'Portionen' : 'Personen'}` : p) : null,
     time: kopf.zeit || 'Gesamtzeit nicht angegeben', timeShort: (kopf.zeit || '').replace(/Stunden?/g, 'Std.').replace(/Minuten/g, 'Min.'),
-    author: kopf.autor || '', source: kopf.quelle || 'Eigenes Rezept', url: kopf.link || '',
+    author: kopf.autor || '', source: kopf.quelle || 'Eigenes Rezept', url: kopf.link || '', pdf: kopf.pdf || '',
     ingredients, steps, tip: kopf.tipp || '', bildDatei: path.join(dir, bild), ordner: dir,
     katText: [kopf.titel, kopf.untertitel, ...ingredients.map(i => i.t || '')].join(' '),
     kategorieText: kopf.kategorie,
@@ -245,7 +385,7 @@ function ausOrdner(rel) {
 }
 
 // ---- Zusammenführen und prüfen ----------------------------------------------------------
-const roh = modus === 'link' ? await ausLink(ziel) : ausOrdner(ziel);
+const roh = modus === 'link' ? await ausLink(ziel) : modus === 'pdf' ? ausPdf(ziel) : ausOrdner(ziel);
 const rezepte = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 const fehler = [];
 if (!roh.title) fehler.push('Titel fehlt');
@@ -296,7 +436,7 @@ const eintrag = {
   tags: kats.map(k => KATEGORIEN.find(c => c.key === k).label),
   categories: kats, portions: roh.portions, time: roh.time, timeShort: roh.timeShort,
   author: roh.author, source: roh.source, ...(roh.url ? { url: roh.url } : {}),
-  ingredients: roh.ingredients, tip: roh.tip, steps: roh.steps, pdf: '',
+  ingredients: roh.ingredients, tip: roh.tip, steps: roh.steps, pdf: roh.pdf || '',
   added: new Date().toISOString().slice(0, 10),
 };
 
