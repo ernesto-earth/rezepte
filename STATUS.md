@@ -5,6 +5,30 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
+| Arbeitsstatus | aktiv; COS-037 (Rezepte löschen) umgesetzt, wartet auf Prüfung auf Vorprod. |
+| Letzte Statusaktualisierung | 2026-12-11T18:31:17+01:00 |
+| Zuletzt erledigt | COS-037: Bearbeiten-Seite kann Rezepte nach Bestätigung löschen (Eintrag und Foto, ein Commit, Weg wie Speichern); README und .hermes.md ergänzt. |
+| Nächster Schritt | Ernesto prüft COS-037 auf Vorprod (Bearbeiten → Rezept → „Rezept löschen“) und setzt „Geprüft“. |
+| Offene Entscheidung | Abnahme COS-037 durch Ernesto auf Vorprod. |
+| Inhaltsstand | geprüft: Elf Rezepte auf main (inkl. Seitenbearbeitung 7b5c95d Omas Schweinsbraten, live noch nicht enthalten). |
+| Prüfstand | offen: Build fehlerfrei, Löschen lokal gegen nachgebildete GitHub-API getestet (main=prod, main voraus, nur main, Vorprod); Vorprod-Prüfung steht aus. |
+| Site-Stand | veröffentlicht: COS-037 auf Vorprod (1bda85a, Action erfolgreich); live unverändert prod 9466d63 bis zur Freigabe. |
+| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
+| Site-Version | Vorprod 1bda85a; prod 9466d63 / 2026-12-11T17:23:47Z |
+| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
+| Zuletzt aktualisiert durch | Claude, COS-037 |
+
+## Belege
+
+### COS-037 Rezepte löschen, 2026-12-11T18:31:17+01:00
+
+Lokale Tests (nachgebildete GitHub-API): ohne Bestätigung 422, falsches CSRF 403, unbekannte ID 404; main=prod → ein Commit, prod vorgespult; main voraus → Löschcommit auf prod + Merge in main (Code bleibt); Rezept nur auf main → nur main; Vorprod → nur main. Foto jeweils entfernt. Speichern nach Umbau auf schreiben() weiter korrekt (Live-Commit + Merge).
+
+ERGEBNIS: veröffentlicht – Commit 1bda85a, Action-Lauf 48836919766: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 1bda85a6a278d6e3c792048a3a2bf35af155d6b3
+
+Vorheriger Tabellenstand (Hermes, COS-036 live):
+
+| Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-036 von Ernesto auf Vorprod geprüft und erfolgreich live freigegeben. |
 | Letzte Statusaktualisierung | 2026-12-11T18:25:14+01:00 |
 | Zuletzt erledigt | COS-036: Geprüften Commit 9466d63 nach prod freigegeben; Action 48835731432 erfolgreich, Live-Version bestätigt und COS auf live gesetzt. |
@@ -17,8 +41,6 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Site-Version | prod 9466d63 / 2026-12-11T17:23:47.050Z |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Hermes, COS-036 |
-
-## Belege
 
 ### Erfolgreiche Freigabe COS-036, 2026-12-11T18:25:14+01:00
 
