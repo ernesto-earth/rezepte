@@ -18,6 +18,7 @@ declare(strict_types=1);
  * ihn ab (?abholen=liste|pdf|erledigt, Bearer-Token des COS), Hermes trägt ein und gibt direkt live (E-043).
  * Für lokale Tests zusätzlich COS_DATA_DIR.
  * COS-040: Link und PDF als getrennte Bereiche mit „Übernehmen“; Personen und Kategorie entfallen beim Upload.
+ * COS-041: Der Webhoster sperrt multipart-Formulare (403): das PDF geht als Base64 im normalen Formular (pdf64, pdfname).
  * COS-037: Rezepte lassen sich löschen (POST loeschen=1 + bestaetigt=1); Eintrag und Foto in einem Commit, Weg wie Speichern.
  */
 
@@ -293,24 +294,31 @@ function abholen(string $was): void {
   }
   http_response_code(400); echo '{"error":"Ungültige Anfrage"}'; exit;
 }
-function upload_form(): string { // COS-040: Link und PDF getrennt, ohne Personen/Kategorie
-  $kopf = '<form class="upload" method="post" action="./?upload=1" enctype="multipart/form-data">'
-    . '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
+function upload_form(): string { // COS-040: Link und PDF getrennt; COS-041: ohne multipart (der Webhoster sperrt es)
+  $kopf = '<form class="upload" method="post" action="./?upload=1"%s><input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
   return '<p class="muted">Hermes trägt das Rezept ein und stellt es direkt live (Abholung alle 5 Minuten, Auftrag im Cockpit). '
     . 'Personen und Kategorie kannst du danach beim Rezept ergänzen.</p><div class="wege">'
-    . $kopf . '<h2>Aus Link</h2>'
+    . sprintf($kopf, '') . '<h2>Aus Link</h2>'
     . '<label>Link zur Rezeptseite<input type="text" name="link" inputmode="url" placeholder="https://…" required></label>'
     . '<button class="btn" type="submit">Übernehmen</button></form>'
-    . $kopf . '<h2>Aus PDF</h2>'
-    . '<label>PDF-Datei <small>z. B. Zeitschriftenseite, höchstens ' . round(min(MAX_PDF, upload_grenze()) / 1e6) . ' MB</small>'
-    . '<input type="file" name="pdf" accept="application/pdf,.pdf" required></label>'
-    . '<button class="btn" type="submit">Übernehmen</button></form></div>';
+    . sprintf($kopf, ' id="pdfform"') . '<h2>Aus PDF</h2>'
+    . '<label>PDF-Datei <small>z. B. Zeitschriftenseite, höchstens ' . round(pdf_grenze() / 1e6) . ' MB</small>'
+    . '<input type="file" id="pdfdatei" accept="application/pdf,.pdf" required></label>'
+    . '<input type="hidden" name="pdfname" id="pdfname"><input type="hidden" name="pdf64" id="pdf64">'
+    . '<button class="btn" type="submit">Übernehmen</button><p class="err" id="pdffehler" hidden></p></form></div>'
+    . '<script>(()=>{const f=document.getElementById("pdfform"),d=document.getElementById("pdfdatei"),e=document.getElementById("pdffehler");'
+    . 'let fertig=false;f.addEventListener("submit",ev=>{if(fertig)return;ev.preventDefault();const x=d.files[0];if(!x)return;'
+    . 'if(x.size>' . pdf_grenze() . '){e.textContent="Das PDF ist zu groß (höchstens ' . round(pdf_grenze() / 1e6) . ' MB).";e.hidden=false;return;}'
+    . 'const b=f.querySelector("button");b.disabled=true;b.textContent="Wird übertragen …";const r=new FileReader();'
+    . 'r.onload=()=>{document.getElementById("pdf64").value=String(r.result).replace(/^data:[^,]*,/,"");document.getElementById("pdfname").value=x.name;fertig=true;f.submit();};'
+    . 'r.onerror=()=>{e.textContent="Die Datei ließ sich nicht lesen.";e.hidden=false;b.disabled=false;b.textContent="Übernehmen";};r.readAsDataURL(x);});})();</script>';
 }
 function upload_grenze(): int {
-  $b = function ($v) { $v = trim((string)$v); $n = (float)$v; $e = strtolower(substr($v, -1));
-    return (int)($e === 'g' ? $n * 1073741824 : ($e === 'm' ? $n * 1048576 : ($e === 'k' ? $n * 1024 : $n))); };
-  return max(1, min($b(ini_get('upload_max_filesize')) ?: PHP_INT_MAX, $b(ini_get('post_max_size')) ?: PHP_INT_MAX));
+  $v = trim((string)ini_get('post_max_size')); $n = (float)$v; $e = strtolower(substr($v, -1));
+  $b = (int)($e === 'g' ? $n * 1073741824 : ($e === 'm' ? $n * 1048576 : ($e === 'k' ? $n * 1024 : $n)));
+  return $b > 0 ? $b : PHP_INT_MAX;
 }
+function pdf_grenze(): int { return (int)min(MAX_PDF, floor((upload_grenze() - 4096) * 3 / 4)); } // Base64 braucht 4/3
 function jobs_liste(): string {
   $li = '';
   foreach (array_slice(jobs(), 0, 8) as $j) {
@@ -415,20 +423,23 @@ try {
   $neu = isset($_GET['neu']);
 
   if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['upload'])) { // COS-039
-    if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) fail(413, 'Die Datei ist zu groß (höchstens ' . round(upload_grenze() / 1e6) . ' MB).');
+    if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) fail(413, 'Die Datei ist zu groß (höchstens ' . round(pdf_grenze() / 1e6) . ' MB).');
     check_post();
     $link = trim((string)($_POST['link'] ?? ''));
-    $f = $_FILES['pdf'] ?? null;
-    $hat_pdf = is_array($f) && ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    $pdf = null; $pdfname = trim((string)($_POST['pdfname'] ?? ''));
+    if (isset($_POST['pdf64']) && $_POST['pdf64'] !== '') {
+      $pdf = base64_decode((string)$_POST['pdf64'], true);
+      if ($pdf === false) $pdf = '';
+    }
+    $hat_pdf = $pdf !== null;
     $fehler = [];
     if ($link === '' && !$hat_pdf) $fehler[] = 'bitte einen Link angeben oder ein PDF wählen';
     if ($link !== '' && $hat_pdf) $fehler[] = 'bitte nur Link oder PDF, nicht beides';
     if ($link !== '' && !preg_match('#^https?://#i', $link)) $link = 'https://' . $link;
     if ($link !== '' && (!preg_match('#^https?://[^\s<>"]+$#i', $link) || !parse_url($link, PHP_URL_HOST))) $fehler[] = 'Link ungültig';
     if ($hat_pdf) {
-      if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || ($f['size'] ?? 0) > MAX_PDF) $fehler[] = 'PDF zu groß (höchstens ' . round(min(MAX_PDF, upload_grenze()) / 1e6) . ' MB)';
-      elseif ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) $fehler[] = 'PDF-Upload fehlgeschlagen';
-      elseif (file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') $fehler[] = 'die Datei ist kein PDF';
+      if (strlen($pdf) > MAX_PDF) $fehler[] = 'PDF zu groß (höchstens ' . round(pdf_grenze() / 1e6) . ' MB)';
+      elseif (strncmp($pdf, '%PDF-', 5) !== 0) $fehler[] = 'die Datei ist kein PDF';
     }
     if ($link !== '') {
       foreach (load_recipes() as $x) if (($x['url'] ?? '') === $link) $fehler[] = 'dieses Rezept ist schon in der Sammlung: ' . $x['title'];
@@ -437,8 +448,8 @@ try {
     if ($fehler) { http_response_code(422); page('Neues Rezept', '<h1>Neues Rezept</h1><p class="err">Nicht übergeben: ' . h(implode(' · ', $fehler)) . '</p>' . upload_form()); exit; }
     $job = ['id' => date('Ymd-His') . '-' . bin2hex(random_bytes(2)), 'art' => $hat_pdf ? 'pdf' : 'link', 'zeit' => date('c')];
     if ($hat_pdf) {
-      $job['datei'] = mb_substr(preg_replace('/[^\p{L}\p{N}._ -]+/u', '_', basename((string)$f['name'])), 0, 80) ?: 'rezept.pdf';
-      if (!move_uploaded_file($f['tmp_name'], eingang_dir() . '/' . $job['id'] . '.pdf')) fail(500, 'PDF konnte nicht abgelegt werden.');
+      $job['datei'] = mb_substr(preg_replace('/[^\p{L}\p{N}._ -]+/u', '_', basename($pdfname)), 0, 80) ?: 'rezept.pdf';
+      if (file_put_contents(eingang_dir() . '/' . $job['id'] . '.pdf', $pdf, LOCK_EX) !== strlen($pdf)) fail(500, 'PDF konnte nicht abgelegt werden.');
       @chmod(eingang_dir() . '/' . $job['id'] . '.pdf', 0600);
     } else $job['link'] = $link;
     job_speichern($job);
