@@ -6,15 +6,15 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 |---|---|
 | Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-039 (Rezept aus Link oder PDF über Hermes) und Inhaltsmodus nach E-043 (COS-038) umgesetzt, warten auf Prüfung auf Vorprod. |
-| Letzte Statusaktualisierung | 2026-12-12T08:10:15+01:00 |
+| Letzte Statusaktualisierung | 2026-12-12T08:11:50+01:00 |
 | Zuletzt erledigt | COS-039: Bearbeiten-Seite „Aus Link oder PDF“ übergibt an Hermes (Abholung durch cos abholen), Link-Vorbefüllung entfernt; COS-038: ./veroeffentlichen.sh --inhalt stellt reine Inhaltsänderungen direkt live. |
 | Nächster Schritt | Ernesto prüft COS-038/COS-039 auf Vorprod (Neues Rezept → „Aus Link oder PDF“) und gibt beide frei; danach erster echter Upload. |
 | Offene Entscheidung | Abnahme COS-038 und COS-039 durch Ernesto auf Vorprod. |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen. |
 | Prüfstand | offen: Upload, Abholung und Inhaltsmodus lokal getestet (Test-COS, Git-Kopie mit main/prod); Prüfung auf Vorprod durch Ernesto steht aus. |
-| Site-Stand | offen: COS-039 wird auf Vorprod veröffentlicht; live unverändert prod 1bda85a bis zur Freigabe. |
+| Site-Stand | veröffentlicht: COS-039 auf Vorprod (7c66e3c, Action erfolgreich); live unverändert prod 1bda85a bis zur Freigabe. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod 1bda85a; Vorprod folgt mit COS-039 |
+| Site-Version | Vorprod 7c66e3c; prod 1bda85a |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-039 |
 
@@ -25,6 +25,8 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 - E-043 im COS angelegt (Reine Inhaltsänderungen gehen direkt live). Chief of Staff: Commit 233e0a0 auf Vorprod (Web-COS erlaubt live aus „in Arbeit“ mit Notiz; cos abholen holt Rezept-Uploads).
 - Lokale Tests Upload: PDF und Link übergeben; abgelehnt: doppelter wartender Link, Link schon in Sammlung, nichts, beides, kein PDF, Personen keine Zahl, Kategorie unbekannt, falsches CSRF (403), zu groß. Abholung: ohne/falscher Token und Basic 401, Pfadtrick 404; cos abholen gegen Test-COS legt je Upload einen Auftrag an (PDF nach eingang/, Name ohne Überschreiben), zweiter Lauf ohne Doppelte.
 - Lokale Tests --inhalt (Git-Kopie): main=prod → prod vorgespult; Code-Vorsprung + unfreigegebene Daten → eigener Live-Commit nur mit der Rezeptänderung, Merge in main, prod Vorgänger von main; Code gemischt → abgelehnt, nichts committet; Kategorie nur auf main → nicht live, bleibt Vorprod; Löschen samt Foto bei Code-Vorsprung.
+
+ERGEBNIS: veröffentlicht – Commit 7c66e3c, Action-Lauf 48945485272: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 7c66e3cf84052b8a4af61bdd94eb32eeecf548c3
 
 Vorheriger Tabellenstand (Hermes, stündlicher Abgleich):
 
