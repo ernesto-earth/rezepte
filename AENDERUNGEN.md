@@ -3,6 +3,14 @@
 Bearbeitungen über heger.earth/rezepte/bearbeiten, stündlich von `aenderungen-abholen.mjs` übernommen (E-028).
 Neueste oben. Änderungen über Hermes stehen in STATUS.md und in der Git-Historie.
 
+## 2026-12-12 10:53 – Bearbeitung über die Seite (Commit 2ecbbdb)
+
+- „Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa“ (kartoffel-kuerbis-gratin-mit-umami-topping-und-birnensalsa): Foto geändert
+
+## 2026-12-12 10:52 – Bearbeitung über die Seite (Commit 027def6)
+
+- „Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa“ (kartoffel-kuerbis-gratin-mit-umami-topping-und-birnensalsa): Foto geändert
+
 ## 2026-12-11 18:34 – Bearbeitung über die Seite (Commit 166694c)
 
 - Rezept „Omas Schweinsbraten“ (omas-schweinsbraten) entfernt

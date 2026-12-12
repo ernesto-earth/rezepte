@@ -6,17 +6,17 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 |---|---|
 | Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-042 direkt live veröffentlicht und im COS als live zurückgelesen. |
-| Letzte Statusaktualisierung | 2026-12-12T10:37:01+01:00 |
-| Zuletzt erledigt | COS-042: Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa für 2 Personen aus PDF samt Rezeptfoto live ergänzt. |
+| Letzte Statusaktualisierung | 2026-12-12T11:00:04+01:00 |
+| Zuletzt erledigt | 2026-12-12: Über die Bearbeiten-Seite: „Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa“ (kartoffel-kuerbis-gratin-mit-umami-topping-und-birnensalsa): Foto geändert / „Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa“ (kartoffel-kuerbis-gratin-mit-umami-topping-und-birnensalsa): Foto geändert (siehe AENDERUNGEN.md). Davor COS-042: Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa für 2 Personen aus PDF samt Rezeptfoto live ergänzt. |
 | Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
 | Offene Entscheidung | keine |
 | Inhaltsstand | veröffentlicht: Elf Rezepte; neues Gratin für 2 Personen mit 21 Zutaten, 5 Schritten und automatisch zugeordneten Kategorien gemüse/vegetarisch. |
 | Prüfstand | geprüft: PDF-Abgleich, Foto, Ordner-Probe und Build erfolgreich; Live-HTML und Foto bytegleich, exakte Live-Version bestätigt und COS live zurückgelesen. |
 | Site-Stand | veröffentlicht: COS-042 als 564267f; Action 48958469749 erfolgreich, Live-Inhalt und Version bestätigt. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | 564267f; deployed_at 2026-12-12T09:35:13.903Z |
+| Site-Version | Commit 2ecbbdb (Bearbeitung über die Seite) und Nachfolger in ernesto-earth/rezepte (main); 11 Rezepte |
 | Site-URL | http://heger.earth/rezepte/ |
-| Zuletzt aktualisiert durch | Hermes, COS-042 |
+| Zuletzt aktualisiert durch | Hermes, stündlicher Abgleich (aenderungen-abholen.mjs) |
 
 ## Belege
 
