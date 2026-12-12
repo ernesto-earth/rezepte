@@ -5,20 +5,26 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
-| Arbeitsstatus | aktiv; COS-042 aus PDF eingetragen und lokal geprüft, Veröffentlichung ausstehend. |
-| Letzte Statusaktualisierung | 2026-12-12T10:34:22+01:00 |
-| Zuletzt erledigt | COS-042: Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa für 2 Personen aus PDF wörtlich übertragen; Rezeptfoto übernommen. |
-| Nächster Schritt | COS-042 über --inhalt veröffentlichen und im COS als live melden. |
+| Arbeitsstatus | aktiv; COS-042 direkt live veröffentlicht und im COS als live zurückgelesen. |
+| Letzte Statusaktualisierung | 2026-12-12T10:37:01+01:00 |
+| Zuletzt erledigt | COS-042: Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa für 2 Personen aus PDF samt Rezeptfoto live ergänzt. |
+| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
 | Offene Entscheidung | keine |
-| Inhaltsstand | geprüft: Elf Rezepte lokal; neues Gratin für 2 Personen mit 21 Zutaten, 5 Schritten und automatisch zugeordneten Kategorien gemüse/vegetarisch. |
-| Prüfstand | geprüft: PDF-Text und Seitenbild abgeglichen, Foto geprüft, Ordner-Probe erfolgreich und Build mit elf Rezepten fehlerfrei. |
-| Site-Stand | offen: COS-042 nur lokal geprüft; zuletzt belegte Veröffentlichung COS-041 als prod be5d099. |
+| Inhaltsstand | veröffentlicht: Elf Rezepte; neues Gratin für 2 Personen mit 21 Zutaten, 5 Schritten und automatisch zugeordneten Kategorien gemüse/vegetarisch. |
+| Prüfstand | geprüft: PDF-Abgleich, Foto, Ordner-Probe und Build erfolgreich; Live-HTML und Foto bytegleich, exakte Live-Version bestätigt und COS live zurückgelesen. |
+| Site-Stand | veröffentlicht: COS-042 als 564267f; Action 48958469749 erfolgreich, Live-Inhalt und Version bestätigt. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod be5d099 |
+| Site-Version | 564267f; deployed_at 2026-12-12T09:35:13.903Z |
 | Site-URL | http://heger.earth/rezepte/ |
 | Zuletzt aktualisiert durch | Hermes, COS-042 |
 
 ## Belege
+
+### COS-042 erfolgreich live, 2026-12-12T10:37:01+01:00
+
+ERGEBNIS: live (Inhaltsänderung, E-043) veröffentlicht – Commit 564267f, Action-Lauf 48958469749: success, http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 564267f14efa5b29972abb4611096f194f3733ff
+
+Live-version.json: deployed_at 2026-12-12T09:35:13.903Z. Anschließend Live-HTML und Rezeptfoto bytegleich mit lokalem Build geprüft. COS-042 auf live gesetzt und mit zeigen zurückgelesen; Notiz nennt abgeschriebene Mengen und Schritte zur Prüfung gegen das Original. Ergebnisstatus wird separat ohne Rezeptänderung mit --inhalt versioniert; die oben genannte Version bezeichnet den belegten Inhaltsdeploy.
 
 ### COS-042 Import, 2026-12-12T10:34:22+01:00
 
