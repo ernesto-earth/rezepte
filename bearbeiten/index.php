@@ -14,8 +14,9 @@ declare(strict_types=1);
  * Ernesto 2026-11-18: Auf Prod geht jede Bearbeitung sofort live. Ist main gleich prod, wird prod vorgespult; liegt auf main
  * noch nicht freigegebener Code, kommt die Datenänderung als eigener Commit auf prod und main übernimmt ihn per Merge.
  * Für lokale Tests: REZEPTE_DATA_DIR und GITHUB_API.
- * COS-036: „Neues Rezept“ kann aus einem Link vorbefüllt werden (?neu=1&link=…): schema.org-Rezeptdaten bzw. Seitentext
- * wie rezept-neu.mjs; das Foto wird im Browser auf 800 px verkleinert. Gespeichert wird erst nach Prüfung im Formular.
+ * COS-039: „Neues Rezept“ bietet „Aus Link oder PDF“: Upload wird außerhalb des Webordners abgelegt, der Mac Studio holt
+ * ihn ab (?abholen=liste|pdf|erledigt, Bearer-Token des COS), Hermes trägt ein und gibt direkt live (E-043).
+ * Für lokale Tests zusätzlich COS_DATA_DIR.
  * COS-037: Rezepte lassen sich löschen (POST loeschen=1 + bestaetigt=1); Eintrag und Foto in einem Commit, Weg wie Speichern.
  */
 
@@ -28,8 +29,6 @@ const DATA_PATH = 'claude-seite/rezepte.json';
 const SITE_JS = 'claude-seite/site.js';
 const IMG_DIR = 'claude-seite/img/';
 const MAX_IMAGE = 1500000; // Bytes nach dem Verkleinern im Browser
-const MAX_LINK_HTML = 4000000;   // Bytes einer Rezeptseite
-const MAX_LINK_IMAGE = 8000000;  // Bytes des Rezeptbilds vor dem Verkleinern
 
 function data_dir(): string {
   $env = getenv('REZEPTE_DATA_DIR');
@@ -241,227 +240,87 @@ function add_category(string $js, string $key, string $label, string $color): st
 }
 function short_time(string $t): string { return trim(str_replace(['Stunden', 'Stunde', 'Minuten'], ['Std.', 'Std.', 'Min.'], $t)); }
 
-// ---------------------------------------------------------------- Link übernehmen (COS-036)
-// Holt eine öffentliche Seite. Nur http/https, nur öffentliche Adressen (keine internen Netze), Weiterleitungen einzeln geprüft.
-function hole_url(string $url, int $max, string $accept): array {
-  for ($hop = 0; $hop < 5; $hop++) {
-    $p = parse_url($url);
-    $scheme = strtolower((string)($p['scheme'] ?? ''));
-    $host = (string)($p['host'] ?? '');
-    if (!in_array($scheme, ['http', 'https'], true) || $host === '' || isset($p['user'])) throw new RuntimeException('kein gültiger Link');
-    $port = (int)($p['port'] ?? ($scheme === 'https' ? 443 : 80));
-    if (!in_array($port, [80, 443], true)) throw new RuntimeException('nur Links auf Port 80/443');
-    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
-    if (!$ips) throw new RuntimeException("Adresse $host nicht gefunden");
-    foreach ($ips as $ip) if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) throw new RuntimeException('interne Adressen sind nicht erlaubt');
-    $headers = ['User-Agent: Mozilla/5.0 (Macintosh) AmTisch-Rezepte/1.0', 'Accept-Language: de-AT,de;q=0.9', 'Accept: ' . $accept];
-    $body = ''; $code = 0; $loc = ''; $type = '';
-    if (function_exists('curl_init')) {
-      $ch = curl_init($url);
-      curl_setopt_array($ch, [CURLOPT_HTTPHEADER => $headers, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 8,
-        CURLOPT_RESOLVE => ["$host:$port:{$ips[0]}"], CURLOPT_ENCODING => '',
-        CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$loc, &$type) {
-          if (preg_match('/^location:\s*(.+)$/i', trim($l), $m)) $loc = $m[1];
-          if (preg_match('/^content-type:\s*(.+)$/i', trim($l), $m)) $type = strtolower($m[1]);
-          return strlen($l); },
-        CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$body, $max) { $body .= $d; return strlen($body) > $max ? 0 : strlen($d); }]);
-      curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
-    } else {
-      $ctx = stream_context_create(['http' => ['header' => implode("\r\n", $headers), 'follow_location' => 0, 'ignore_errors' => true, 'timeout' => 20]]);
-      $body = (string)@file_get_contents($url, false, $ctx, 0, $max + 1);
-      foreach ($http_response_header ?? [] as $l) {
-        if (preg_match('#^HTTP/\S+ (\d+)#', $l, $m)) $code = (int)$m[1];
-        if (preg_match('/^location:\s*(.+)$/i', $l, $m)) $loc = trim($m[1]);
-        if (preg_match('/^content-type:\s*(.+)$/i', $l, $m)) $type = strtolower(trim($m[1]));
-      }
-    }
-    if ($code >= 300 && $code < 400 && $loc !== '') { $url = absolute_url($loc, $url); continue; }
-    if (strlen($body) > $max) throw new RuntimeException('Seite bzw. Bild ist zu groß');
-    if ($code < 200 || $code >= 300) throw new RuntimeException($code ? "die Seite antwortet mit HTTP $code" : 'die Seite ist nicht erreichbar');
-    return ['body' => $body, 'url' => $url, 'type' => $type];
+// ---------------------------------------------------------------- Rezept aus Link oder PDF (COS-039)
+// Ernesto lädt Link oder PDF hoch; der Mac Studio (cos abholen, alle 5 Min.) holt es mit dem COS-Maschinen-Token ab,
+// legt einen Auftrag an, Hermes trägt das Rezept ein und gibt es als reine Inhaltsänderung direkt live (E-043).
+// Ablage außerhalb des Webordners: <rezepte-data>/eingang/<job>.json (+ .pdf, wird nach der Abholung gelöscht).
+const MAX_PDF = 25000000;
+function eingang_dir(): string { $d = data_dir() . '/eingang'; if (!is_dir($d)) @mkdir($d, 0700, true); return $d; }
+function job_id_ok(string $j): bool { return (bool)preg_match('/^\d{8}-\d{6}-[0-9a-f]{4}$/', $j); }
+function jobs(): array {
+  $out = [];
+  foreach (glob(eingang_dir() . '/*.json') ?: [] as $f) {
+    $j = json_decode((string)file_get_contents($f), true);
+    if (!is_array($j)) continue;
+    // Abgeholte Uploads nach 30 Tagen vergessen
+    if (!empty($j['auftrag']) && filemtime($f) < time() - 30 * 86400) { @unlink($f); continue; }
+    $out[] = $j;
   }
-  throw new RuntimeException('zu viele Weiterleitungen');
+  usort($out, fn($a, $b) => strcmp($b['id'], $a['id']));
+  return $out;
 }
-function absolute_url(string $rel, string $base): string {
-  if (preg_match('#^https?://#i', $rel)) return $rel;
-  $b = parse_url($base);
-  $root = $b['scheme'] . '://' . $b['host'] . (isset($b['port']) ? ':' . $b['port'] : '');
-  if (str_starts_with($rel, '//')) return $b['scheme'] . ':' . $rel;
-  if (str_starts_with($rel, '/')) return $root . $rel;
-  return $root . preg_replace('#/[^/]*$#', '/', $b['path'] ?? '/') . $rel;
+function job_speichern(array $j): void { file_put_contents(eingang_dir() . '/' . $j['id'] . '.json', json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), LOCK_EX); }
+// Maschinen-Zugang: derselbe Token wie für das Web-COS (Prüfwert in <FTP-Wurzel>/cos-data/config.json bzw. cos-data-vorprod/).
+function maschine_ok(): bool {
+  $env = getenv('COS_DATA_DIR');
+  $dir = is_string($env) && $env !== '' ? rtrim($env, '/')
+    : (basename(dirname(__DIR__, 2)) === 'vorprod' ? dirname(__DIR__, 4) . '/cos-data-vorprod' : dirname(__DIR__, 3) . '/cos-data');
+  $c = json_decode((string)@file_get_contents($dir . '/config.json'), true);
+  $soll = is_array($c) ? ($c['token_sha256'] ?? '') : '';
+  $hdr = auth_header();
+  return is_string($soll) && strlen($soll) === 64 && stripos($hdr, 'Bearer ') === 0 && substr($hdr, 7) !== ''
+    && hash_equals($soll, hash('sha256', substr($hdr, 7)));
 }
-function decode_text($s): string {
-  $s = (string)$s;
-  $s = preg_replace('/<(br|p|li|div|h\d)\b[^>]*>/i', ' ', $s);
-  $s = strip_tags($s);
-  $s = html_entity_decode(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-  $s = str_replace("\u{00AD}", '', $s);
-  $s = preg_replace(['/\(\(+/u', '/\)\)+/u', '/([a-zäöüß])([.!?])([A-ZÄÖÜ])/u', '/\s+/u', '/\s+([.,;:!?])/u'], ['(', ')', '$1$2 $3', ' ', '$1'], $s);
-  return trim($s);
-}
-function dauer_iso(?string $iso): ?string { // PT1H20M → „1 Stunde 20 Minuten“
-  if (!$iso || !preg_match('/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i', $iso, $m)) return null;
-  $ges = (((int)($m[1] ?? 0)) * 24 + (int)($m[2] ?? 0)) * 60 + (int)($m[3] ?? 0);
-  if (!$ges) return null;
-  $h = intdiv($ges, 60); $min = $ges % 60;
-  return trim(($h ? $h . ' ' . ($h === 1 ? 'Stunde' : 'Stunden') : '') . ($min ? ' ' . $min . ' Minuten' : ''));
-}
-function personen_text($t): string { // "4", "4 servings", "für 4 Personen", "12 Stück"
-  $s = is_array($t) ? implode(' ', array_map('strval', array_filter($t, 'is_scalar'))) : (string)$t;
-  if (!preg_match('/(\d+(?:\s*[–-]\s*\d+)?)/u', $s, $m)) return '';
-  $z = preg_replace('/\s*[–-]\s*/u', '–', $m[1]);
-  if (preg_match('/stück|stk/iu', $s)) return "$z Stück";
-  if (preg_match('/portion/iu', $s)) return "$z Portionen";
-  return $z . ($z === '1' ? ' Person' : ' Personen');
-}
-function liste($x): array { return is_array($x) && array_is_list($x) ? $x : ($x === null || $x === '' ? [] : [$x]); }
-function meta_tag(string $html, string $name): string {
-  $n = preg_quote($name, '/');
-  if (preg_match("/<meta[^>]+(?:property|name)=[\"']{$n}[\"'][^>]*content=[\"']([^\"']*)[\"']/i", $html, $m)
-    || preg_match("/<meta[^>]+content=[\"']([^\"']*)[\"'][^>]*(?:property|name)=[\"']{$n}[\"']/i", $html, $m)) return decode_text($m[1]);
-  return '';
-}
-// Rezeptdaten als Microdata (itemscope itemtype=".../Recipe", z. B. ichkoche.at), wie rezept-neu.mjs.
-function md_attr(string $a, string $n): ?string {
-  return preg_match('/\b' . $n . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $a, $m) ? (($m[1] ?? '') !== '' ? $m[1] : ($m[2] ?? '')) : null;
-}
-function aus_microdata(string $html): ?array {
-  if (!preg_match('/<[a-z][^>]*\bitemtype=["\'][^"\']*schema\.org\/Recipe["\'][^>]*>/i', $html, $m0, PREG_OFFSET_CAPTURE)) return null;
-  $leer = ['meta', 'img', 'link', 'br', 'hr', 'input', 'source', 'area', 'base', 'col', 'wbr'];
-  $teil = preg_replace(['/<!--[\s\S]*?-->/', '/<(script|style)\b[\s\S]*?<\/\1>/i'], '', substr($html, $m0[0][1]));
-  $props = []; $stapel = [];
-  $setzen = function (string $p, ?string $v) use (&$props) { $v = decode_text($v); if ($v !== '') $props[$p][] = $v; };
-  preg_match_all('/<(\/?)([a-z][a-z0-9-]*)\b([^>]*)>/i', $teil, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
-  foreach ($mm as $m) {
-    $zu = $m[1][0] !== ''; $tag = strtolower($m[2][0]); $a = $m[3][0]; $pos = $m[0][1];
-    if ($zu) {
-      $i = -1; foreach ($stapel as $k => $e) if ($e['tag'] === $tag) $i = $k;
-      if ($i < 0) continue;
-      foreach (array_splice($stapel, $i) as $e) if ($e['prop'] && $e['tiefe'] === 1) $setzen($e['prop'], substr($teil, $e['ab'], $pos - $e['ab']));
-      if (!$stapel) break;
-      continue;
-    }
-    $tiefe = count(array_filter($stapel, fn($e) => $e['scope']));
-    $prop = md_attr($a, 'itemprop'); $scope = (bool)preg_match('/\bitemscope\b/i', $a);
-    $inhalt = md_attr($a, 'content'); $dt = $tag === 'time' ? md_attr($a, 'datetime') : null;
-    if ($prop && $stapel && $tiefe === 1) {
-      foreach (preg_split('/\s+/', trim($prop)) as $p) {
-        if ($tag === 'meta') $setzen($p, $inhalt);
-        elseif ($tag === 'img' || $tag === 'source') $setzen($p, md_attr($a, 'src') ?: md_attr($a, 'data-src'));
-        elseif ($tag === 'link' || $tag === 'a') { if (md_attr($a, 'href') && preg_match('/^(image|url)$/', $p)) $setzen($p, md_attr($a, 'href')); }
-        elseif ($dt) $setzen($p, $dt);
-        elseif ($inhalt !== null) $setzen($p, $inhalt);
-      }
-    }
-    if (in_array($tag, $leer, true) || str_ends_with(rtrim($a), '/')) continue;
-    $schon = $prop && $tiefe === 1 && ($tag === 'meta' || $inhalt !== null || $dt);
-    $stapel[] = ['tag' => $tag, 'scope' => $scope || !$stapel, 'prop' => $stapel && !$schon && $prop ? preg_split('/\s+/', trim($prop))[0] : null, 'tiefe' => $tiefe, 'ab' => $pos + strlen($m[0][0])];
+function abholen(string $was): void {
+  header('Content-Type: application/json; charset=utf-8');
+  if (!maschine_ok()) { usleep(400000); http_response_code(401); echo '{"error":"Zugang verweigert"}'; exit; }
+  $job = (string)($_GET['job'] ?? '');
+  if ($was === 'liste' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $items = array_values(array_map(fn($j) => array_intersect_key($j, array_flip(['id', 'art', 'link', 'datei', 'personen', 'kategorie', 'zeit'])),
+      array_filter(jobs(), fn($j) => empty($j['auftrag']))));
+    echo json_encode(['items' => array_reverse($items)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit;
   }
-  $zut = $props['recipeIngredient'] ?? $props['ingredients'] ?? [];
-  if (!$zut) return null;
-  $eins = fn($p) => $props[$p][0] ?? '';
-  return ['name' => $eins('name'), 'description' => $eins('description'), 'image' => $eins('image'), 'recipeYield' => $eins('recipeYield'),
-    'totalTime' => $eins('totalTime'), 'cookTime' => $eins('cookTime'), 'recipeIngredient' => $zut, 'recipeInstructions' => $props['recipeInstructions'] ?? []];
+  if (!job_id_ok($job) || !is_file(eingang_dir() . "/$job.json")) { http_response_code(404); echo '{"error":"Upload nicht gefunden"}'; exit; }
+  $j = json_decode((string)file_get_contents(eingang_dir() . "/$job.json"), true);
+  if ($was === 'pdf' && $_SERVER['REQUEST_METHOD'] === 'GET' && is_file(eingang_dir() . "/$job.pdf")) {
+    header('Content-Type: application/pdf'); readfile(eingang_dir() . "/$job.pdf"); exit;
+  }
+  if ($was === 'erledigt' && $_SERVER['REQUEST_METHOD'] === 'POST' && preg_match('/^COS-\d{3,6}$/', (string)($_GET['auftrag'] ?? ''))) {
+    $j['auftrag'] = (string)$_GET['auftrag']; $j['abgeholt'] = date('c');
+    job_speichern($j); @unlink(eingang_dir() . "/$job.pdf");
+    echo '{"ok":true}'; exit;
+  }
+  http_response_code(400); echo '{"error":"Ungültige Anfrage"}'; exit;
 }
-// Rückfall ohne Rezeptdaten: Abschnitt „Zutaten“ bis „Zubereitung“ und die Schritte danach (wie rezept-neu.mjs).
-function aus_seitentext(string $html): ?array {
-  $t = preg_replace(['/<!--[\s\S]*?-->/', '/<(script|style|noscript|svg|nav|footer|form)\b[\s\S]*?<\/\1>/i'], ' ', $html);
-  $t = preg_replace(['/<li\b[^>]*>/i', '/<h[1-6]\b[^>]*>/i', '/<\/?(p|div|br|tr|dt|dd|ul|ol|section|article|h[1-6]|li|table|header|aside)\b[^>]*>/i', '/<[^>]+>/'], ["\n• ", "\n# ", "\n", ' '], $t);
-  $z = [];
-  foreach (explode("\n", $t) as $l) {
-    $kopf = str_starts_with(ltrim($l), '#'); $li = str_starts_with(ltrim($l), '•');
-    $x = decode_text(preg_replace('/^\s*[#•]\s*/u', '', $l));
-    if ($x !== '') $z[] = ['t' => $x, 'kopf' => $kopf, 'li' => $li];
-  }
-  $iz = $ib = -1;
-  foreach ($z as $i => $x) if ($iz < 0 && preg_match('/^zutaten\b/iu', $x['t']) && mb_strlen($x['t']) < 60) $iz = $i;
-  if ($iz < 0) return null;
-  foreach ($z as $i => $x) if ($ib < 0 && $i > $iz && preg_match("/^(zubereitung|anleitung|so geht'?s|so wird'?s gemacht|arbeitsschritte)\b/iu", $x['t']) && mb_strlen($x['t']) < 60) $ib = $i;
-  if ($ib < 0) return null;
-  $block = array_values(array_filter(array_slice($z, $iz + 1, $ib - $iz - 1), fn($x) => mb_strlen($x['t']) < 140));
-  $mitLi = (bool)array_filter($block, fn($x) => $x['li']);
-  $zutaten = array_map(fn($x) => $x['t'], $mitLi ? array_filter($block, fn($x) => $x['li'] || preg_match('/:$/u', $x['t'])) : $block);
-  $schritte = [];
-  foreach (array_slice($z, $ib + 1) as $x) {
-    if (($x['kopf'] && $schritte) || preg_match('/^(tipp|tipps|guten appetit|das könnte|weitere rezepte|ähnliche rezepte|teilen|kommentar|bewertung|newsletter|produkte)/iu', $x['t']) || count($schritte) >= 30) break;
-    if ($x['kopf'] || mb_strlen($x['t']) < 15) continue;
-    $schritte[] = preg_replace('/^\d+[.)]\s*/u', '', $x['t']);
-  }
-  if (!$zutaten || !$schritte) return null;
-  $alles = implode("\n", array_map(fn($x) => $x['t'], $z));
-  $ertrag = preg_match('/\d.*?(portion|person|stück)\w*/iu', $z[$iz]['t'], $m) || preg_match('/\d+(?:\s*[–-]\s*\d+)?\s*(portionen|personen|stück)/iu', $alles, $m) ? $m[0] : '';
-  $zeit = null;
-  if (preg_match('/(zubereitungszeit|gesamtzeit|kochzeit|dauer)\D{0,25}(\d+(?:[,.]\d+|½)?)\s*(std|stunden?|h\b|min)/iu', $alles, $m))
-    $zeit = preg_match('/^min/i', $m[3]) ? "{$m[2]} Minuten" : $m[2] . ($m[2] === '1' ? ' Stunde' : ' Stunden');
-  return ['_seitentext' => true, '_zeit' => $zeit, 'recipeYield' => $ertrag, 'recipeIngredient' => array_values($zutaten), 'recipeInstructions' => $schritte];
+function upload_form(array $cats): string {
+  $opt = '<option value="">– noch offen –</option>';
+  foreach ($cats as $k => $label) $opt .= '<option value="' . h($k) . '">' . h($label) . '</option>';
+  return '<form class="upload" method="post" action="./?upload=1" enctype="multipart/form-data">'
+    . '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">'
+    . '<h2>Aus Link oder PDF</h2><p class="muted" style="margin:0">Hermes trägt das Rezept ein und stellt es direkt live; '
+    . 'du siehst den Auftrag im Cockpit. Abgeholt wird alle 5 Minuten.</p>'
+    . '<label>Link zur Rezeptseite<input type="text" name="link" inputmode="url" placeholder="https://…"></label>'
+    . '<label>oder PDF <small>z. B. Zeitschriftenseite, höchstens ' . round(min(MAX_PDF, upload_grenze()) / 1e6) . ' MB</small><input type="file" name="pdf" accept="application/pdf,.pdf"></label>'
+    . '<div class="row"><label>Personen <small>nur nötig, wenn die Quelle keine nennt</small><input type="text" name="personen" inputmode="numeric" maxlength="3"></label>'
+    . '<label>Kategorie <small>optional</small><select name="kategorie">' . $opt . '</select></label></div>'
+    . '<button class="btn" type="submit">An Hermes übergeben</button></form>';
 }
-// Liefert [Rezept für das Formular, Bild als data-URL oder '', Hinweis, Hinweis ist Fehler]
-function aus_link(string $link): array {
-  $seite = hole_url($link, MAX_LINK_HTML, 'text/html,application/xhtml+xml');
-  $html = $seite['body']; $url = $seite['url'];
-  $knoten = [];
-  if (preg_match_all('/<script[^>]*type=["\']application\/ld\+json["\'][^>]*>([\s\S]*?)<\/script>/i', $html, $mm)) {
-    foreach ($mm[1] as $j) {
-      $walk = function ($x) use (&$walk, &$knoten) {
-        if (!is_array($x)) return;
-        if (array_is_list($x)) { foreach ($x as $y) $walk($y); return; }
-        $knoten[] = $x; if (isset($x['@graph'])) $walk($x['@graph']);
-      };
-      $walk(json_decode(trim($j), true));
-    }
+function upload_grenze(): int {
+  $b = function ($v) { $v = trim((string)$v); $n = (float)$v; $e = strtolower(substr($v, -1));
+    return (int)($e === 'g' ? $n * 1073741824 : ($e === 'm' ? $n * 1048576 : ($e === 'k' ? $n * 1024 : $n))); };
+  return max(1, min($b(ini_get('upload_max_filesize')) ?: PHP_INT_MAX, $b(ini_get('post_max_size')) ?: PHP_INT_MAX));
+}
+function jobs_liste(): string {
+  $li = '';
+  foreach (array_slice(jobs(), 0, 8) as $j) {
+    $was = $j['art'] === 'pdf' ? 'PDF ' . $j['datei'] : 'Link ' . (parse_url($j['link'], PHP_URL_HOST) ?: $j['link']);
+    $st = !empty($j['auftrag'])
+      ? 'Auftrag <a href="https://www.heger.earth/cos/#/auftraege/' . h($j['auftrag']) . '">' . h($j['auftrag']) . '</a>'
+      : 'wartet auf Abholung';
+    $zeit = (new DateTime($j['zeit']))->setTimezone(new DateTimeZone('Europe/Vienna'))->format('d.m. H:i');
+    $li .= '<li>' . h($zeit) . ' · ' . h($was) . ' · ' . $st . '</li>';
   }
-  $r = null;
-  foreach ($knoten as $k) if (in_array('Recipe', liste($k['@type'] ?? null), true)) { $r = $k; break; }
-  $r = $r ?? aus_microdata($html) ?? aus_seitentext($html);
-  $host = preg_replace('/^www\./', '', (string)parse_url($url, PHP_URL_HOST));
-  $seitentitel = meta_tag($html, 'og:title') ?: (preg_match('/<title[^>]*>([\s\S]*?)<\/title>/i', $html, $m) ? decode_text($m[1]) : '');
-  $titel = decode_text(($r['name'] ?? '') ?: preg_split('/\s[|–-]\s/u', $seitentitel)[0]);
-  $desc = decode_text(($r['description'] ?? '') ?: meta_tag($html, 'og:description'));
-  $schritte = [];
-  $schritt = function ($s) use (&$schritt, &$schritte) {
-    if (is_string($s)) $schritte[] = decode_text($s);
-    elseif (is_array($s) && isset($s['itemListElement'])) foreach (liste($s['itemListElement']) as $x) $schritt($x);
-    elseif (is_array($s) && isset($s['text'])) $schritte[] = decode_text($s['text']);
-  };
-  foreach (liste($r['recipeInstructions'] ?? null) as $s) $schritt($s);
-  // Beschreibung, die nur der Anfang der Zubereitung ist (ichkoche.at u. a.), taugt nicht als Untertitel.
-  $d0 = mb_strtolower(rtrim($desc, '.…'));
-  if ($d0 !== '' && str_starts_with(mb_strtolower($schritte[0] ?? ''), $d0)) $desc = '';
-  $autor = implode(', ', array_filter(array_map(fn($a) => decode_text(is_array($a) ? ($a['name'] ?? '') : $a), liste($r['author'] ?? null))));
-  $verlag = '';
-  foreach (liste($r['publisher'] ?? null) as $p) if (is_array($p) && !empty($p['name'])) { $verlag = decode_text($p['name']); break; }
-  $zeit = dauer_iso($r['totalTime'] ?? null) ?? dauer_iso($r['cookTime'] ?? null) ?? ($r['_zeit'] ?? null);
-  $rezept = [
-    'title' => $titel, 'subtitle' => mb_strlen($desc) <= 90 ? $desc : '',
-    'portions' => personen_text($r['recipeYield'] ?? ''), 'time' => $zeit ?? '',
-    'author' => $autor, 'source' => $verlag ?: (meta_tag($html, 'og:site_name') ?: $host), 'url' => $url,
-    'ingredients' => array_values(array_filter(array_map(fn($t) => ['t' => decode_text($t)], liste($r['recipeIngredient'] ?? $r['ingredients'] ?? null)), fn($i) => $i['t'] !== '')),
-    'steps' => array_values(array_filter($schritte)), 'tip' => '', 'categories' => [],
-  ];
-  $bild_url = '';
-  foreach (liste($r['image'] ?? null) as $b) {
-    if (is_array($b) && isset($b['@id']) && !isset($b['url']) && !isset($b['contentUrl']))
-      foreach ($knoten as $k) if (($k['@id'] ?? null) === $b['@id']) { $b = $k; break; }
-    $bild_url = is_array($b) ? (string)($b['url'] ?? $b['contentUrl'] ?? '') : (string)$b; if ($bild_url) break;
-  }
-  $bild_url = $bild_url ?: meta_tag($html, 'og:image');
-  $bild = '';
-  if ($bild_url) {
-    try {
-      $b = hole_url(absolute_url($bild_url, $url), MAX_LINK_IMAGE, 'image/avif,image/webp,image/*');
-      $mime = class_exists('finfo') ? (new finfo(FILEINFO_MIME_TYPE))->buffer($b['body']) : trim(explode(';', $b['type'])[0]);
-      if (str_starts_with((string)$mime, 'image/') && $mime !== 'image/svg+xml') $bild = 'data:' . $mime . ';base64,' . base64_encode($b['body']);
-    } catch (Throwable $e) { /* ohne Bild weiter */ }
-  }
-  $fehlt = [];
-  if (!$rezept['portions']) $fehlt[] = 'Personen';
-  if (!$rezept['ingredients']) $fehlt[] = 'Zutaten';
-  if (!$rezept['steps']) $fehlt[] = 'Schritte';
-  if (!$bild) $fehlt[] = 'Foto';
-  if (!$r) $hinweis = 'Auf der Seite stehen keine Rezeptdaten. Übernommen wurden nur Titel' . ($bild ? ' und Foto' : '') . ' – Zutaten und Schritte bitte selbst eintragen oder im Cockpit einen Auftrag anlegen („Neues Rezept aus Link …“); der legt einen Entwurf zum Abschreiben an.';
-  else $hinweis = 'Aus ' . $host . ' übernommen' . (!empty($r['_seitentext']) ? ' (aus dem Seitentext gelesen, nicht aus Rezeptdaten – bitte besonders genau prüfen)' : '')
-    . '. Bitte alles prüfen' . ($fehlt ? ', ergänzen (' . implode(', ', $fehlt) . ' fehlt in der Quelle – nur eintragen, was das Original nennt)' : '') . ' und eine Kategorie wählen.';
-  return [$rezept, $bild, $hinweis, !$r];
+  return $li ? '<details class="jobs"><summary>Zuletzt übergeben</summary><ul>' . $li . '</ul></details>' : '';
 }
 
 function fail(int $code, string $msg): void { http_response_code($code); page('Fehler', '<p class="err">' . h($msg) . '</p><p><a href="./">Zurück</a></p>'); exit; }
@@ -492,8 +351,9 @@ textarea{min-height:180px;resize:vertical}.row{display:grid;grid-template-column
 .btn.sec{background:transparent;color:var(--ink);border:1px solid var(--edge)}.ok{background:#ECFDF3;border:1px solid #A7E3BD;padding:14px;border-radius:12px}
 .err{background:#FEF2F2;border:1px solid #F5B5B5;padding:14px;border-radius:12px}.muted{color:var(--muted)}
 .info{background:#FFF7ED;border:1px solid #F6C9A6;padding:14px;border-radius:12px}
+.upload{margin-bottom:8px}.upload h2{margin:0;font-size:20px}select{font:inherit;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:#fff}
+.jobs{margin:10px 0 0}.jobs summary{cursor:pointer;font-weight:600}.jobs ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 .loeschen{margin-top:28px}.loeschen summary{cursor:pointer;color:#B42318;font-weight:600}.loeschen form{margin-top:10px;border-color:#F5B5B5}.btn.del{background:#B42318}
-form.link{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}form.link label{flex:1;min-width:240px}
 @media(max-width:640px){.row{grid-template-columns:1fr}h1{font-size:28px}}
 CSS;
 
@@ -504,12 +364,6 @@ function loesch_form(array $r): string { // COS-037
     . '<p style="margin:0">Entfernt „' . h($r['title']) . '“ samt Foto von der Rezeptseite.</p>'
     . '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="bestaetigt" value="1" required> Ja, dieses Rezept löschen</label>'
     . '<button class="btn del" type="submit">Endgültig löschen</button></form></details>';
-}
-function link_form(string $link = ''): string {
-  return '<form class="link" method="get" action="./"><input type="hidden" name="neu" value="1">'
-    . '<label>Von Link übernehmen <small>Adresse einer Rezeptseite – füllt das Formular vor, gespeichert wird erst nach dem Prüfen</small>'
-    . '<input type="text" name="link" inputmode="url" placeholder="https://…" value="' . h($link) . '"></label>'
-    . '<button class="btn sec" type="submit">Übernehmen</button></form>';
 }
 function form(array $r, array $cats, bool $neu, string $vorbild = '', string $vorspann = ''): string {
   $c = '';
@@ -553,10 +407,51 @@ JS;
 }
 
 // ---------------------------------------------------------------- Ablauf
+if (isset($_GET['abholen'])) abholen((string)$_GET['abholen']);
 require_login();
 try {
   $id = isset($_GET['id']) ? (string)$_GET['id'] : '';
   $neu = isset($_GET['neu']);
+
+  if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['upload'])) { // COS-039
+    if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) fail(413, 'Die Datei ist zu groß (höchstens ' . round(upload_grenze() / 1e6) . ' MB).');
+    check_post();
+    $cats = categories();
+    $link = trim((string)($_POST['link'] ?? ''));
+    $f = $_FILES['pdf'] ?? null;
+    $hat_pdf = is_array($f) && ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    $personen = trim((string)($_POST['personen'] ?? ''));
+    $kat = (string)($_POST['kategorie'] ?? '');
+    $fehler = [];
+    if ($link === '' && !$hat_pdf) $fehler[] = 'bitte einen Link angeben oder ein PDF wählen';
+    if ($link !== '' && $hat_pdf) $fehler[] = 'bitte nur Link oder PDF, nicht beides';
+    if ($link !== '' && !preg_match('#^https?://#i', $link)) $link = 'https://' . $link;
+    if ($link !== '' && (!preg_match('#^https?://[^\s<>"]+$#i', $link) || !parse_url($link, PHP_URL_HOST))) $fehler[] = 'Link ungültig';
+    if ($personen !== '' && !preg_match('/^\d{1,3}$/', $personen)) $fehler[] = 'Personen: bitte nur eine Zahl';
+    if ($kat !== '' && !isset($cats[$kat])) $fehler[] = 'Kategorie unbekannt';
+    if ($hat_pdf) {
+      if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || ($f['size'] ?? 0) > MAX_PDF) $fehler[] = 'PDF zu groß (höchstens ' . round(min(MAX_PDF, upload_grenze()) / 1e6) . ' MB)';
+      elseif ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) $fehler[] = 'PDF-Upload fehlgeschlagen';
+      elseif (file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') $fehler[] = 'die Datei ist kein PDF';
+    }
+    if ($link !== '') {
+      foreach (load_recipes() as $x) if (($x['url'] ?? '') === $link) $fehler[] = 'dieses Rezept ist schon in der Sammlung: ' . $x['title'];
+      foreach (jobs() as $j) if (($j['link'] ?? '') === $link && empty($j['auftrag'])) $fehler[] = 'dieser Link wartet schon auf Abholung';
+    }
+    if ($fehler) { http_response_code(422); page('Neues Rezept', '<h1>Neues Rezept</h1><p class="err">Nicht übergeben: ' . h(implode(' · ', $fehler)) . '</p>' . upload_form($cats)); exit; }
+    $job = ['id' => date('Ymd-His') . '-' . bin2hex(random_bytes(2)), 'art' => $hat_pdf ? 'pdf' : 'link', 'zeit' => date('c'),
+      'personen' => $personen, 'kategorie' => $kat];
+    if ($hat_pdf) {
+      $job['datei'] = mb_substr(preg_replace('/[^\p{L}\p{N}._ -]+/u', '_', basename((string)$f['name'])), 0, 80) ?: 'rezept.pdf';
+      if (!move_uploaded_file($f['tmp_name'], eingang_dir() . '/' . $job['id'] . '.pdf')) fail(500, 'PDF konnte nicht abgelegt werden.');
+      @chmod(eingang_dir() . '/' . $job['id'] . '.pdf', 0600);
+    } else $job['link'] = $link;
+    job_speichern($job);
+    page('Übergeben', '<p class="ok"><b>Übergeben.</b> ' . h($hat_pdf ? 'PDF „' . $job['datei'] . '“' : 'Link ' . $link) . ' wartet auf Hermes. '
+      . 'In den nächsten Minuten erscheint ein Auftrag im <a href="https://www.heger.earth/cos/">Cockpit</a>; ist das Rezept eingetragen, steht er auf „Live“. '
+      . 'Fehlt etwas (z. B. die Personenzahl), fragt Hermes dort nach.</p><p><a href="./?neu=1">Weiteres Rezept</a> · <a href="./">Zur Liste</a></p>');
+    exit;
+  }
 
   if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_post();
@@ -669,14 +564,8 @@ try {
   $cats = categories();
   if ($neu) {
     $leer = ['categories' => [], 'ingredients' => [], 'steps' => []];
-    $link = trim((string)($_GET['link'] ?? ''));
-    if ($link === '') { page('Neues Rezept', form($leer, $cats, true, '', link_form())); exit; }
-    if (!preg_match('#^https?://#i', $link)) $link = 'https://' . $link;
-    foreach ($all as $x) if (($x['url'] ?? '') === $link)
-      { page('Neues Rezept', '<h1>Neues Rezept</h1><p class="info">Dieses Rezept ist schon in der Sammlung: <a href="./?id=' . h($x['id']) . '">' . h($x['title']) . '</a></p>' . link_form($link)); exit; }
-    try { [$vor, $bild, $hinweis, $nichts] = aus_link($link); }
-    catch (Throwable $e) { page('Neues Rezept', form($leer, $cats, true, '', '<p class="err">Link konnte nicht gelesen werden: ' . h($e->getMessage()) . '.</p>' . link_form($link))); exit; }
-    page('Neues Rezept', form($vor, $cats, true, $bild, '<p class="' . ($nichts ? 'err' : 'info') . '">' . h($hinweis) . '</p>' . link_form($link))); exit;
+    page('Neues Rezept', '<h1>Neues Rezept</h1>' . upload_form($cats) . jobs_liste()
+      . '<h2 style="margin-top:28px">Selbst eingeben</h2>' . preg_replace('#^<h1>Neues Rezept</h1>#', '', form($leer, $cats, true))); exit;
   }
   if ($id !== '') {
     foreach ($all as $r) if (($r['id'] ?? '') === $id) { page($r['title'], '<p><a href="../#rezept/' . h($id) . '">← Zum Rezept</a></p>' . form($r, $cats, false) . loesch_form($r)); exit; }

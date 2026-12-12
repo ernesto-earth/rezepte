@@ -5,6 +5,30 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
+| Arbeitsstatus | aktiv; COS-039 (Rezept aus Link oder PDF über Hermes) und Inhaltsmodus nach E-043 (COS-038) umgesetzt, warten auf Prüfung auf Vorprod. |
+| Letzte Statusaktualisierung | 2026-12-12T08:10:15+01:00 |
+| Zuletzt erledigt | COS-039: Bearbeiten-Seite „Aus Link oder PDF“ übergibt an Hermes (Abholung durch cos abholen), Link-Vorbefüllung entfernt; COS-038: ./veroeffentlichen.sh --inhalt stellt reine Inhaltsänderungen direkt live. |
+| Nächster Schritt | Ernesto prüft COS-038/COS-039 auf Vorprod (Neues Rezept → „Aus Link oder PDF“) und gibt beide frei; danach erster echter Upload. |
+| Offene Entscheidung | Abnahme COS-038 und COS-039 durch Ernesto auf Vorprod. |
+| Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen. |
+| Prüfstand | offen: Upload, Abholung und Inhaltsmodus lokal getestet (Test-COS, Git-Kopie mit main/prod); Prüfung auf Vorprod durch Ernesto steht aus. |
+| Site-Stand | offen: COS-039 wird auf Vorprod veröffentlicht; live unverändert prod 1bda85a bis zur Freigabe. |
+| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
+| Site-Version | prod 1bda85a; Vorprod folgt mit COS-039 |
+| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
+| Zuletzt aktualisiert durch | Claude, COS-039 |
+
+## Belege
+
+### COS-038/COS-039 umgesetzt, 2026-12-12T08:10:15+01:00
+
+- E-043 im COS angelegt (Reine Inhaltsänderungen gehen direkt live). Chief of Staff: Commit 233e0a0 auf Vorprod (Web-COS erlaubt live aus „in Arbeit“ mit Notiz; cos abholen holt Rezept-Uploads).
+- Lokale Tests Upload: PDF und Link übergeben; abgelehnt: doppelter wartender Link, Link schon in Sammlung, nichts, beides, kein PDF, Personen keine Zahl, Kategorie unbekannt, falsches CSRF (403), zu groß. Abholung: ohne/falscher Token und Basic 401, Pfadtrick 404; cos abholen gegen Test-COS legt je Upload einen Auftrag an (PDF nach eingang/, Name ohne Überschreiben), zweiter Lauf ohne Doppelte.
+- Lokale Tests --inhalt (Git-Kopie): main=prod → prod vorgespult; Code-Vorsprung + unfreigegebene Daten → eigener Live-Commit nur mit der Rezeptänderung, Merge in main, prod Vorgänger von main; Code gemischt → abgelehnt, nichts committet; Kategorie nur auf main → nicht live, bleibt Vorprod; Löschen samt Foto bei Code-Vorsprung.
+
+Vorheriger Tabellenstand (Hermes, stündlicher Abgleich):
+
+| Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-037 von Ernesto geprüft, erfolgreich live freigegeben und im COS als live bestätigt. |
 | Letzte Statusaktualisierung | 2026-12-11T19:00:24+01:00 |
 | Zuletzt erledigt | 2026-12-11: Über die Bearbeiten-Seite: Neues Rezept „Omas Schweinsbraten“ (omas-schweinsbraten), 4 Personen / Rezept „Omas Schweinsbraten“ (omas-schweinsbraten) entfernt (siehe AENDERUNGEN.md). Davor COS-037: Geprüften Commit 1bda85a nach prod freigegeben; Action 48838326501 erfolgreich, Live-Version bestätigt und COS auf live gesetzt. |
@@ -17,8 +41,6 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Site-Version | Commit 166694c (Bearbeitung über die Seite) und Nachfolger in ernesto-earth/rezepte (main); 10 Rezepte |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Hermes, stündlicher Abgleich (aenderungen-abholen.mjs) |
-
-## Belege
 
 ### Erfolgreiche Freigabe COS-037, 2026-12-11T17:38:48+00:00
 

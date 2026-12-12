@@ -4,6 +4,8 @@
 #   ./veroeffentlichen.sh --pruefen                           nur Deploy-Lauf des letzten Commits auf Vorprod prüfen
 #   ./veroeffentlichen.sh --abgleichen                        nur neuere Commits vom Repo übernehmen
 #   ./veroeffentlichen.sh --freigeben <commit>                geprüften main-Commit nach prod vorspulen → Prod prüfen
+#   ./veroeffentlichen.sh --inhalt "Rezept Gulasch ergänzt"   E-043: reine Inhaltsänderung (nur claude-seite/rezepte.json,
+#                                                             claude-seite/img/, STATUS.md) auf main und direkt live → Prod prüfen
 #
 # E-035: main ist Vorprod (heger.earth/vorprod/<seite>/), prod ist live. Freigeben nur auf ausdrückliche
 # Anweisung von Ernesto bzw. im freigegebenen Hermes-Auftrag. prod wird nie direkt bearbeitet oder erzwungen.
@@ -24,6 +26,9 @@ ERWARTET_HTTP="200"        # 200 öffentlich, 401 bei Passwortschutz
 BUILD_DIR="claude-seite"
 BUILD_ARGS=""
 # ------------------------------------------------------------------------------------------
+
+# ---- E-043: reine Inhaltsänderung direkt live --------------------------------------------------
+INHALT=0; if [ "${1:-}" = "--inhalt" ]; then INHALT=1; shift; fi
 
 # ---- E-035: Stufe ---------------------------------------------------------------------------
 STUFE="vorprod"; ZIEL_BRANCH="main"; FREIGABE=""
@@ -127,6 +132,13 @@ if [ "$nur_pruefen" = 0 ]; then
   fi
   say "== Geänderte Dateien:"
   git diff --cached --name-status
+  if [ "$INHALT" = 1 ]; then
+    dateien=(); while IFS= read -r f; do dateien+=("$f"); done < <(git diff --cached --name-only)
+    if ! fremd=$("$NODE" inhalt-live.mjs pruefen ${dateien[@]+"${dateien[@]}"} 2>&1); then
+      git reset -q
+      stop "Keine reine Inhaltsänderung (auch geändert: $fremd) – nichts committet. Code geht über Vorprod: ./veroeffentlichen.sh \"…\""
+    fi
+  fi
 
   git -c user.name="${GIT_AUTHOR_NAME:-$(git config user.name || echo Hermes)}" \
       -c user.email="${GIT_AUTHOR_EMAIL:-$(git config user.email || echo hermes@macstudio.local)}" \
@@ -155,6 +167,31 @@ if [ "$nur_pruefen" = 0 ]; then
   fi
   rm -f push.err
   say "== Push erfolgreich."
+
+  # E-043: Inhalt direkt live. Unterscheidet sich prod von main nur durch Inhalt, wird prod vorgespult; sonst kommt
+  # die Rezeptänderung als eigener Commit auf prod (wie bei der Bearbeiten-Seite) und main übernimmt ihn per Merge.
+  if [ "$INHALT" = 1 ]; then
+    g fetch -q origin prod 2>/dev/null || stop "Repo nicht erreichbar – Commit ${sha:0:7} ist auf Vorprod, aber nicht live."
+    prod_alt=$(git rev-parse origin/prod)
+    diff_prod=(); while IFS= read -r f; do diff_prod+=("$f"); done < <(git diff --name-only "$prod_alt" "$sha")
+    if git merge-base --is-ancestor "$prod_alt" "$sha" && "$NODE" inhalt-live.mjs pruefen ${diff_prod[@]+"${diff_prod[@]}"} >/dev/null 2>&1; then
+      live_sha="$sha"
+      say "== prod unterscheidet sich von main nur durch Inhalt: prod → ${sha:0:7} vorspulen."
+    else
+      live_sha=$("$NODE" inhalt-live.mjs anwenden "$sha" "$prod_alt" 2>inhalt.err); rc=$?
+      e=$(tail -1 inhalt.err); rm -f inhalt.err
+      [ "$rc" = 0 ] || stop "Nicht live: $e. Commit ${sha:0:7} ist auf Vorprod und geht mit der nächsten Freigabe live."
+      merge=$(git commit-tree "$sha^{tree}" -p "$sha" -p "$live_sha" -m "Live-Inhalt in main übernommen: $msg") || stop "Merge-Commit nicht erstellt – Commit ${sha:0:7} ist nur auf Vorprod."
+      g push -q origin "$merge:refs/heads/main" 2>push.err || { e=$(tail -2 push.err); rm -f push.err; stop "Push des Merge-Commits abgelehnt ($e) – Commit ${sha:0:7} ist nur auf Vorprod, nichts erzwungen."; }
+      rm -f push.err
+      git merge -q --ff-only "$merge" || stop "Lokales main ließ sich nicht auf ${merge:0:7} vorspulen."
+      say "== Auf main noch nicht freigegebener Code: Inhalt als eigener Commit ${live_sha:0:7} auf prod, main übernimmt ihn (${merge:0:7})."
+    fi
+    g push -q origin "$live_sha:refs/heads/prod" 2>push.err || { e=$(tail -2 push.err); rm -f push.err; stop "Live-Push abgelehnt ($e) – Commit ${sha:0:7} ist nur auf Vorprod, nichts erzwungen."; }
+    rm -f push.err
+    say "== prod → ${live_sha:0:7}."
+    STUFE="prod"; ZIEL_BRANCH="prod"; SITE_URL="${SITE_URL/heger.earth\/vorprod\//heger.earth/}"; export HEGER_PREFIX=""; sha="$live_sha"
+  fi
 else
   sha=${FREIGABE_SHA:-$(git rev-parse HEAD)}
   say "== Prüfe Commit ${sha:0:7} ($(git log -1 --format=%s "$sha"))"
@@ -207,4 +244,4 @@ fi
 say "== Live-Version: $version"
 live_commit=$(printf '%s' "${version#PRÜFUNG: }" | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).commit))') || stop "Prüfergebnis nicht lesbar."
 
-say "ERGEBNIS: veröffentlicht – Commit ${sha:0:7}, $deploy, $SITE_URL HTTP $ERWARTET_HTTP am geprüften Ziel, version.json bestätigt $live_commit$( [ "$live_commit" = "$sha" ] || echo " (inhaltlich gleich mit ${sha:0:7}, seither nur Dateien außerhalb der Seite geändert)")"
+say "ERGEBNIS: $( [ "$INHALT" = 1 ] && echo "live (Inhaltsänderung, E-043) " )veröffentlicht – Commit ${sha:0:7}, $deploy, $SITE_URL HTTP $ERWARTET_HTTP am geprüften Ziel, version.json bestätigt $live_commit$( [ "$live_commit" = "$sha" ] || echo " (inhaltlich gleich mit ${sha:0:7}, seither nur Dateien außerhalb der Seite geändert)")"

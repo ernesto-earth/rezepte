@@ -127,8 +127,8 @@ jobs:
           echo "$handler" | grep -qi 'x-httpd-php8[1-9]' || handler="AddHandler x-httpd-php83 .php"
           { echo "$handler"; echo; cat bearbeiten/.htaccess; } > "$RUNNER_TEMP/b.htaccess"
           w="${FTP_WEBROOT}${PREFIX}"
-          printf 'mkdir -p -f %srezepte/bearbeiten\nput bearbeiten/index.php -o %srezepte/bearbeiten/index.php\nput %s -o %srezepte/bearbeiten/.htaccess\n' \
-            "$w" "$w" "$RUNNER_TEMP/b.htaccess" "$w" | ftp
+          printf 'mkdir -p -f %srezepte/bearbeiten\nput bearbeiten/index.php -o %srezepte/bearbeiten/index.php\nput %s -o %srezepte/bearbeiten/.htaccess\nput bearbeiten/.user.ini -o %srezepte/bearbeiten/.user.ini\n' \
+            "$w" "$w" "$RUNNER_TEMP/b.htaccess" "$w" "$w" | ftp
           sleep 3
           # Vorhandene Weiterleitungen ohne Zugangsdaten auflösen; Login erst am
           # geprüften Ziel, niemals Zugangsdaten blind einer Weiterleitung folgen lassen.

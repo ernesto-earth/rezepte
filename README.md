@@ -26,22 +26,28 @@ Der Ordnername `claude-seite` ist historisch; er wird von Chief of Staff referen
 
 ## Neues Rezept ergänzen
 
-Drei Wege (COS-036); jedes Rezept braucht Titel, Anzahl der Personen, Zutaten, Schritte, Foto und Kategorie.
+Drei Wege (COS-036, Upload seit COS-039); jedes Rezept braucht Titel, Anzahl der Personen, Zutaten, Schritte, Foto und Kategorie.
 Mengen werden übernommen, wie die Quelle sie angibt (fehlende bleiben leer, nichts wird geschätzt).
 
-| Weg | Selbst auf der Seite (sofort live) | Per Auftrag im Cockpit (über Vorprod) |
+| Weg | Auf der Seite heger.earth/rezepte/bearbeiten → „+ Neues Rezept“ | Per Auftrag im Cockpit |
 |---|---|---|
-| **Eingabe** | heger.earth/rezepte/bearbeiten → „+ Neues Rezept“, Formular ausfüllen | Ordner `eingang/<name>/` mit Foto und `rezept.txt` |
-| **Web-Link** | „+ Neues Rezept“ → Feld „Von Link übernehmen“: füllt das Formular vor, prüfen, Kategorie wählen, speichern | „Neues Rezept: https://… – eintragen und veröffentlichen“ |
-| **PDF** | – | PDF nach `eingang/` legen, „Neues Rezept aus eingang/<datei>.pdf“ |
+| **Eingabe** | „Selbst eingeben“: Formular ausfüllen, speichern | Ordner `eingang/<name>/` mit Foto und `rezept.txt` |
+| **Web-Link** | „Aus Link oder PDF“: Link einfügen, „An Hermes übergeben“ | „Neues Rezept: https://… – eintragen und veröffentlichen“ |
+| **PDF** | „Aus Link oder PDF“: PDF wählen, „An Hermes übergeben“ | PDF nach `eingang/` legen, „Neues Rezept aus eingang/<datei>.pdf“ |
+
+Alle Wege gehen **direkt live**: neue Rezepte sind reine Inhaltsänderungen (E-043). „An Hermes übergeben“ legt den
+Upload außerhalb des Webordners ab; der Mac Studio holt ihn alle 5 Minuten ab (`cos abholen`), legt einen Auftrag mit
+„Hermes startet“ an, Hermes trägt das Rezept ein und setzt den Auftrag auf „Live“. Unter „Zuletzt übergeben“ steht die
+Auftragsnummer. Personen und Kategorie nur angeben, wenn die Quelle keine Personenzahl nennt bzw. eine bestimmte
+Kategorie gewünscht ist. Fehlt etwas, fragt Hermes im Auftrag nach.
 
 **Eingabe per Ordner:** `eingang/_vorlage` kopieren und umbenennen (z. B. `eingang/gulasch`), Foto hineinlegen,
 `rezept.txt` ausfüllen – geht auch am iPhone in der Dateien-App (iCloud Drive › Dokumente › a.5. Projekte › Rezepte ›
 eingang). Hermes/Claude führt `node rezept-neu.mjs ordner eingang/gulasch` aus; der Ordner wandert danach nach
 `eingang/erledigt/`.
 
-**Web-Link:** Die Bearbeiten-Seite und `node rezept-neu.mjs link "<URL>"` lesen Titel, Bild, Zutaten, Schritte,
-Personen und Zeit aus den Rezeptdaten der Seite (schema.org), sonst aus den Abschnitten „Zutaten“/„Zubereitung“.
+**Web-Link:** `node rezept-neu.mjs link "<URL>"` liest Titel, Bild, Zutaten, Schritte,
+Personen und Zeit aus den Rezeptdaten der Seite (schema.org als JSON-LD oder Microdata), sonst aus den Abschnitten „Zutaten“/„Zubereitung“.
 Fehlt die Personenzahl, im Auftrag dazuschreiben („für 4 Personen“). Findet das Skript gar kein Rezept, legt es einen
 Entwurf `eingang/<name>/` mit `seitentext.txt` an; Hermes/Claude schreibt Zutaten und Schritte daraus wörtlich ab.
 
@@ -54,13 +60,14 @@ verweist auf das PDF. Braucht `poppler` (`brew install poppler`).
 Fehlt etwas Pflichtiges, trägt das Skript nichts ein und nennt, was fehlt (`ERGEBNIS: FEHLER` bzw. `ENTWURF`).
 Vorschau ohne Änderung: `--probe`. Kategorie erzwingen: `--kategorie fleisch`.
 
-Rezepte per Auftrag gehen über Vorprod:
+Rezepte per Auftrag sind reine Inhaltsänderungen und gehen direkt live (E-043):
 
 1. `STATUS.md` aktualisieren.
-2. **Veröffentlichen:** im Projektordner `./veroeffentlichen.sh "COS-…: Kurze Beschreibung"` ausführen
-   (macht Hermes bzw. Claude nach jedem Auftrag selbst). Das Skript baut, committet, pusht auf `main`, wartet auf die
-   GitHub Action und prüft die Vorprod-Seite; die letzte Zeile `ERGEBNIS:` sagt, ob alles geklappt hat.
-   Live geht es erst nach Prüfung mit `./veroeffentlichen.sh --freigeben <commit>` (siehe `.hermes.md`).
+2. **Veröffentlichen:** im Projektordner `./veroeffentlichen.sh --inhalt "COS-…: Rezept <Titel> ergänzt"` ausführen
+   (macht Hermes bzw. Claude selbst). Das Skript lehnt ab, wenn außer `claude-seite/rezepte.json`, `claude-seite/img/`
+   und `STATUS.md` etwas geändert ist, baut, committet, pusht auf `main`, stellt den Inhalt auf `prod` und prüft die
+   Live-Seite; die letzte Zeile `ERGEBNIS:` sagt, ob alles geklappt hat. Code (alles andere, auch neue Kategorien)
+   geht weiter mit `./veroeffentlichen.sh "…"` über Vorprod und `--freigeben` (siehe `.hermes.md`).
 3. Kontrolle auf github.com/ernesto-earth/rezepte unter **Actions**: grüner Haken = online, rotes X = Fehler
    (Log anklicken, siehe Fehlersuche).
 
@@ -71,8 +78,8 @@ vorhandenen), Foto verkleinert nach `claude-seite/img/`, prüfen mit `cd claude-
 
 Auf **http://heger.earth/rezepte/bearbeiten/** (Benutzer `ernesto`, Passwort aus dem Secret `REZEPTE_EDIT_PASSWORD`)
 lassen sich alle Rezepte bearbeiten – Foto austauschen, Titel, Personen, Zeit, Kategorie, Zutaten mit Mengen,
-Arbeitsschritte, Tipp, Link zum Original – und neue Rezepte anlegen, auf Wunsch aus einem Link vorbefüllt
-(„Von Link übernehmen“). Jedes Rezept hat unten den Link „Bearbeiten“.
+Arbeitsschritte, Tipp, Link zum Original – und neue Rezepte anlegen (selbst eingeben oder „Aus Link oder PDF“ an
+Hermes übergeben, siehe oben). Jedes Rezept hat unten den Link „Bearbeiten“.
 Neue Kategorien: im Formular unter „Neue Kategorie“ Name und Farbe angeben – sie wird in `claude-seite/site.js`
 (Liste `CAT`) eingetragen, dem Rezept zugeordnet und erscheint danach überall (Filter, Formular, `rezept-neu.mjs`).
 Das Foto wird im Browser auf 800 px verkleinert (geht auch am iPhone).
