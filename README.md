@@ -32,14 +32,15 @@ Mengen werden übernommen, wie die Quelle sie angibt (fehlende bleiben leer, nic
 | Weg | Auf der Seite heger.earth/rezepte/bearbeiten → „+ Neues Rezept“ | Per Auftrag im Cockpit |
 |---|---|---|
 | **Eingabe** | „Selbst eingeben“: Formular ausfüllen, speichern | Ordner `eingang/<name>/` mit Foto und `rezept.txt` |
-| **Web-Link** | „Aus Link oder PDF“: Link einfügen, „An Hermes übergeben“ | „Neues Rezept: https://… – eintragen und veröffentlichen“ |
-| **PDF** | „Aus Link oder PDF“: PDF wählen, „An Hermes übergeben“ | PDF nach `eingang/` legen, „Neues Rezept aus eingang/<datei>.pdf“ |
+| **Web-Link** | „Aus Link“: Link einfügen, „Übernehmen“ | „Neues Rezept: https://… – eintragen und veröffentlichen“ |
+| **PDF** | „Aus PDF“: Datei wählen, „Übernehmen“ | PDF nach `eingang/` legen, „Neues Rezept aus eingang/<datei>.pdf“ |
 
-Alle Wege gehen **direkt live**: neue Rezepte sind reine Inhaltsänderungen (E-043). „An Hermes übergeben“ legt den
+Alle Wege gehen **direkt live**: neue Rezepte sind reine Inhaltsänderungen (E-043). „Übernehmen“ legt den
 Upload außerhalb des Webordners ab; der Mac Studio holt ihn alle 5 Minuten ab (`cos abholen`), legt einen Auftrag mit
 „Hermes startet“ an, Hermes trägt das Rezept ein und setzt den Auftrag auf „Live“. Unter „Zuletzt übergeben“ steht die
-Auftragsnummer. Personen und Kategorie nur angeben, wenn die Quelle keine Personenzahl nennt bzw. eine bestimmte
-Kategorie gewünscht ist. Fehlt etwas, fragt Hermes im Auftrag nach.
+Auftragsnummer. Personen und Kategorie gibt man dabei nicht an: die Personenzahl kommt aus der Quelle, die Kategorie
+ordnet das Skript zu; beides lässt sich danach auf der Seite ändern. Nennt die Quelle keine
+Personenzahl, schreibt Hermes das in den Auftrag (dann selbst eingeben oder die Zahl nennen).
 
 **Eingabe per Ordner:** `eingang/_vorlage` kopieren und umbenennen (z. B. `eingang/gulasch`), Foto hineinlegen,
 `rezept.txt` ausfüllen – geht auch am iPhone in der Dateien-App (iCloud Drive › Dokumente › a.5. Projekte › Rezepte ›
@@ -78,8 +79,8 @@ vorhandenen), Foto verkleinert nach `claude-seite/img/`, prüfen mit `cd claude-
 
 Auf **http://heger.earth/rezepte/bearbeiten/** (Benutzer `ernesto`, Passwort aus dem Secret `REZEPTE_EDIT_PASSWORD`)
 lassen sich alle Rezepte bearbeiten – Foto austauschen, Titel, Personen, Zeit, Kategorie, Zutaten mit Mengen,
-Arbeitsschritte, Tipp, Link zum Original – und neue Rezepte anlegen (selbst eingeben oder „Aus Link oder PDF“ an
-Hermes übergeben, siehe oben). Jedes Rezept hat unten den Link „Bearbeiten“.
+Arbeitsschritte, Tipp, Link zum Original – und neue Rezepte anlegen (selbst eingeben oder „Aus Link“ bzw.
+„Aus PDF“ an Hermes übergeben, siehe oben). Jedes Rezept hat unten den Link „Bearbeiten“.
 Neue Kategorien: im Formular unter „Neue Kategorie“ Name und Farbe angeben – sie wird in `claude-seite/site.js`
 (Liste `CAT`) eingetragen, dem Rezept zugeordnet und erscheint danach überall (Filter, Formular, `rezept-neu.mjs`).
 Das Foto wird im Browser auf 800 px verkleinert (geht auch am iPhone).

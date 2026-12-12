@@ -17,6 +17,7 @@ declare(strict_types=1);
  * COS-039: „Neues Rezept“ bietet „Aus Link oder PDF“: Upload wird außerhalb des Webordners abgelegt, der Mac Studio holt
  * ihn ab (?abholen=liste|pdf|erledigt, Bearer-Token des COS), Hermes trägt ein und gibt direkt live (E-043).
  * Für lokale Tests zusätzlich COS_DATA_DIR.
+ * COS-040: Link und PDF als getrennte Bereiche mit „Übernehmen“; Personen und Kategorie entfallen beim Upload.
  * COS-037: Rezepte lassen sich löschen (POST loeschen=1 + bestaetigt=1); Eintrag und Foto in einem Commit, Weg wie Speichern.
  */
 
@@ -292,18 +293,18 @@ function abholen(string $was): void {
   }
   http_response_code(400); echo '{"error":"Ungültige Anfrage"}'; exit;
 }
-function upload_form(array $cats): string {
-  $opt = '<option value="">– noch offen –</option>';
-  foreach ($cats as $k => $label) $opt .= '<option value="' . h($k) . '">' . h($label) . '</option>';
-  return '<form class="upload" method="post" action="./?upload=1" enctype="multipart/form-data">'
-    . '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">'
-    . '<h2>Aus Link oder PDF</h2><p class="muted" style="margin:0">Hermes trägt das Rezept ein und stellt es direkt live; '
-    . 'du siehst den Auftrag im Cockpit. Abgeholt wird alle 5 Minuten.</p>'
-    . '<label>Link zur Rezeptseite<input type="text" name="link" inputmode="url" placeholder="https://…"></label>'
-    . '<label>oder PDF <small>z. B. Zeitschriftenseite, höchstens ' . round(min(MAX_PDF, upload_grenze()) / 1e6) . ' MB</small><input type="file" name="pdf" accept="application/pdf,.pdf"></label>'
-    . '<div class="row"><label>Personen <small>nur nötig, wenn die Quelle keine nennt</small><input type="text" name="personen" inputmode="numeric" maxlength="3"></label>'
-    . '<label>Kategorie <small>optional</small><select name="kategorie">' . $opt . '</select></label></div>'
-    . '<button class="btn" type="submit">An Hermes übergeben</button></form>';
+function upload_form(): string { // COS-040: Link und PDF getrennt, ohne Personen/Kategorie
+  $kopf = '<form class="upload" method="post" action="./?upload=1" enctype="multipart/form-data">'
+    . '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
+  return '<p class="muted">Hermes trägt das Rezept ein und stellt es direkt live (Abholung alle 5 Minuten, Auftrag im Cockpit). '
+    . 'Personen und Kategorie kannst du danach beim Rezept ergänzen.</p><div class="wege">'
+    . $kopf . '<h2>Aus Link</h2>'
+    . '<label>Link zur Rezeptseite<input type="text" name="link" inputmode="url" placeholder="https://…" required></label>'
+    . '<button class="btn" type="submit">Übernehmen</button></form>'
+    . $kopf . '<h2>Aus PDF</h2>'
+    . '<label>PDF-Datei <small>z. B. Zeitschriftenseite, höchstens ' . round(min(MAX_PDF, upload_grenze()) / 1e6) . ' MB</small>'
+    . '<input type="file" name="pdf" accept="application/pdf,.pdf" required></label>'
+    . '<button class="btn" type="submit">Übernehmen</button></form></div>';
 }
 function upload_grenze(): int {
   $b = function ($v) { $v = trim((string)$v); $n = (float)$v; $e = strtolower(substr($v, -1));
@@ -351,10 +352,10 @@ textarea{min-height:180px;resize:vertical}.row{display:grid;grid-template-column
 .btn.sec{background:transparent;color:var(--ink);border:1px solid var(--edge)}.ok{background:#ECFDF3;border:1px solid #A7E3BD;padding:14px;border-radius:12px}
 .err{background:#FEF2F2;border:1px solid #F5B5B5;padding:14px;border-radius:12px}.muted{color:var(--muted)}
 .info{background:#FFF7ED;border:1px solid #F6C9A6;padding:14px;border-radius:12px}
-.upload{margin-bottom:8px}.upload h2{margin:0;font-size:20px}select{font:inherit;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:#fff}
+.wege{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:8px;align-items:start}.upload h2{margin:0;font-size:20px}select{font:inherit;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:#fff}
 .jobs{margin:10px 0 0}.jobs summary{cursor:pointer;font-weight:600}.jobs ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 .loeschen{margin-top:28px}.loeschen summary{cursor:pointer;color:#B42318;font-weight:600}.loeschen form{margin-top:10px;border-color:#F5B5B5}.btn.del{background:#B42318}
-@media(max-width:640px){.row{grid-template-columns:1fr}h1{font-size:28px}}
+@media(max-width:640px){.row,.wege{grid-template-columns:1fr}h1{font-size:28px}}
 CSS;
 
 function loesch_form(array $r): string { // COS-037
@@ -416,19 +417,14 @@ try {
   if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['upload'])) { // COS-039
     if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) fail(413, 'Die Datei ist zu groß (höchstens ' . round(upload_grenze() / 1e6) . ' MB).');
     check_post();
-    $cats = categories();
     $link = trim((string)($_POST['link'] ?? ''));
     $f = $_FILES['pdf'] ?? null;
     $hat_pdf = is_array($f) && ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
-    $personen = trim((string)($_POST['personen'] ?? ''));
-    $kat = (string)($_POST['kategorie'] ?? '');
     $fehler = [];
     if ($link === '' && !$hat_pdf) $fehler[] = 'bitte einen Link angeben oder ein PDF wählen';
     if ($link !== '' && $hat_pdf) $fehler[] = 'bitte nur Link oder PDF, nicht beides';
     if ($link !== '' && !preg_match('#^https?://#i', $link)) $link = 'https://' . $link;
     if ($link !== '' && (!preg_match('#^https?://[^\s<>"]+$#i', $link) || !parse_url($link, PHP_URL_HOST))) $fehler[] = 'Link ungültig';
-    if ($personen !== '' && !preg_match('/^\d{1,3}$/', $personen)) $fehler[] = 'Personen: bitte nur eine Zahl';
-    if ($kat !== '' && !isset($cats[$kat])) $fehler[] = 'Kategorie unbekannt';
     if ($hat_pdf) {
       if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || ($f['size'] ?? 0) > MAX_PDF) $fehler[] = 'PDF zu groß (höchstens ' . round(min(MAX_PDF, upload_grenze()) / 1e6) . ' MB)';
       elseif ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) $fehler[] = 'PDF-Upload fehlgeschlagen';
@@ -438,9 +434,8 @@ try {
       foreach (load_recipes() as $x) if (($x['url'] ?? '') === $link) $fehler[] = 'dieses Rezept ist schon in der Sammlung: ' . $x['title'];
       foreach (jobs() as $j) if (($j['link'] ?? '') === $link && empty($j['auftrag'])) $fehler[] = 'dieser Link wartet schon auf Abholung';
     }
-    if ($fehler) { http_response_code(422); page('Neues Rezept', '<h1>Neues Rezept</h1><p class="err">Nicht übergeben: ' . h(implode(' · ', $fehler)) . '</p>' . upload_form($cats)); exit; }
-    $job = ['id' => date('Ymd-His') . '-' . bin2hex(random_bytes(2)), 'art' => $hat_pdf ? 'pdf' : 'link', 'zeit' => date('c'),
-      'personen' => $personen, 'kategorie' => $kat];
+    if ($fehler) { http_response_code(422); page('Neues Rezept', '<h1>Neues Rezept</h1><p class="err">Nicht übergeben: ' . h(implode(' · ', $fehler)) . '</p>' . upload_form()); exit; }
+    $job = ['id' => date('Ymd-His') . '-' . bin2hex(random_bytes(2)), 'art' => $hat_pdf ? 'pdf' : 'link', 'zeit' => date('c')];
     if ($hat_pdf) {
       $job['datei'] = mb_substr(preg_replace('/[^\p{L}\p{N}._ -]+/u', '_', basename((string)$f['name'])), 0, 80) ?: 'rezept.pdf';
       if (!move_uploaded_file($f['tmp_name'], eingang_dir() . '/' . $job['id'] . '.pdf')) fail(500, 'PDF konnte nicht abgelegt werden.');
@@ -449,7 +444,7 @@ try {
     job_speichern($job);
     page('Übergeben', '<p class="ok"><b>Übergeben.</b> ' . h($hat_pdf ? 'PDF „' . $job['datei'] . '“' : 'Link ' . $link) . ' wartet auf Hermes. '
       . 'In den nächsten Minuten erscheint ein Auftrag im <a href="https://www.heger.earth/cos/">Cockpit</a>; ist das Rezept eingetragen, steht er auf „Live“. '
-      . 'Fehlt etwas (z. B. die Personenzahl), fragt Hermes dort nach.</p><p><a href="./?neu=1">Weiteres Rezept</a> · <a href="./">Zur Liste</a></p>');
+      . 'Personen und Kategorie kannst du danach beim Rezept ergänzen; fehlt etwas Wichtiges, steht es im Auftrag.</p><p><a href="./?neu=1">Weiteres Rezept</a> · <a href="./">Zur Liste</a></p>');
     exit;
   }
 
@@ -564,7 +559,7 @@ try {
   $cats = categories();
   if ($neu) {
     $leer = ['categories' => [], 'ingredients' => [], 'steps' => []];
-    page('Neues Rezept', '<h1>Neues Rezept</h1>' . upload_form($cats) . jobs_liste()
+    page('Neues Rezept', '<h1>Neues Rezept</h1>' . upload_form() . jobs_liste()
       . '<h2 style="margin-top:28px">Selbst eingeben</h2>' . preg_replace('#^<h1>Neues Rezept</h1>#', '', form($leer, $cats, true))); exit;
   }
   if ($id !== '') {

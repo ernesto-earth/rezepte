@@ -5,16 +5,16 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
-| Arbeitsstatus | aktiv; COS-038 und COS-039 live freigegeben und im COS als live bestätigt. |
-| Letzte Statusaktualisierung | 2026-12-12T09:45:58+01:00 |
-| Zuletzt erledigt | COS-039/COS-038: prod auf 41f3bd3 freigegeben (Upload „Aus Link oder PDF“, Inhaltsmodus --inhalt); Abholstelle live mit Token HTTP 200. |
-| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
-| Offene Entscheidung | keine |
+| Arbeitsstatus | aktiv; COS-040 (Link und PDF als getrennte Bereiche, ohne Personen/Kategorie) umgesetzt, wartet auf Prüfung auf Vorprod. |
+| Letzte Statusaktualisierung | 2026-12-12T09:53:15+01:00 |
+| Zuletzt erledigt | COS-040: „Neues Rezept“ mit eigenen Bereichen „Aus Link“ und „Aus PDF“ (Button „Übernehmen“); Personen und Kategorie beim Upload entfernt; Hermes-Regel angepasst. |
+| Nächster Schritt | Ernesto prüft COS-040 auf Vorprod (Bearbeiten → Neues Rezept) und setzt „Geprüft“. |
+| Offene Entscheidung | Abnahme COS-040 durch Ernesto auf Vorprod. |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen. |
-| Prüfstand | geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 41f3bd3 bestätigt. |
-| Site-Stand | veröffentlicht: COS-039 als prod 41f3bd3 mit erfolgreicher Action 48952679311 und bestätigter Live-Version. |
+| Prüfstand | offen: PHP-Syntax und Build fehlerfrei, Link- und PDF-Übergabe lokal getestet; Prüfung auf Vorprod durch Ernesto steht aus. |
+| Site-Stand | offen: COS-040 wird auf Vorprod veröffentlicht; live unverändert prod 41f3bd3 bis zur Freigabe. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod 41f3bd3 / 2026-12-12T08:31:30Z |
+| Site-Version | prod 41f3bd3 / 2026-12-12T08:31:30Z; Vorprod folgt mit COS-040 |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-039 |
 
