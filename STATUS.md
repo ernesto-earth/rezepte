@@ -5,10 +5,10 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
-| Arbeitsstatus | aktiv; COS-038 und COS-039 von Ernesto geprüft und live freigegeben. |
-| Letzte Statusaktualisierung | 2026-12-12T09:43:48+01:00 |
+| Arbeitsstatus | aktiv; COS-038 und COS-039 live freigegeben und im COS als live bestätigt. |
+| Letzte Statusaktualisierung | 2026-12-12T09:45:58+01:00 |
 | Zuletzt erledigt | COS-039/COS-038: prod auf 41f3bd3 freigegeben (Upload „Aus Link oder PDF“, Inhaltsmodus --inhalt); Abholstelle live mit Token HTTP 200. |
-| Nächster Schritt | Ernesto setzt COS-039 erneut auf „Geprüft“, danach setzt Claude den Auftrag auf live. |
+| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
 | Offene Entscheidung | keine |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen. |
 | Prüfstand | geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 41f3bd3 bestätigt. |
