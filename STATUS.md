@@ -5,20 +5,25 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
-| Arbeitsstatus | aktiv; COS-039 (Rezept aus Link oder PDF über Hermes) und Inhaltsmodus nach E-043 (COS-038) umgesetzt, warten auf Prüfung auf Vorprod. |
-| Letzte Statusaktualisierung | 2026-12-12T08:11:50+01:00 |
-| Zuletzt erledigt | COS-039: Bearbeiten-Seite „Aus Link oder PDF“ übergibt an Hermes (Abholung durch cos abholen), Link-Vorbefüllung entfernt; COS-038: ./veroeffentlichen.sh --inhalt stellt reine Inhaltsänderungen direkt live. |
-| Nächster Schritt | Ernesto prüft COS-038/COS-039 auf Vorprod (Neues Rezept → „Aus Link oder PDF“) und gibt beide frei; danach erster echter Upload. |
-| Offene Entscheidung | Abnahme COS-038 und COS-039 durch Ernesto auf Vorprod. |
+| Arbeitsstatus | aktiv; COS-038 und COS-039 von Ernesto geprüft und live freigegeben. |
+| Letzte Statusaktualisierung | 2026-12-12T09:43:48+01:00 |
+| Zuletzt erledigt | COS-039/COS-038: prod auf 41f3bd3 freigegeben (Upload „Aus Link oder PDF“, Inhaltsmodus --inhalt); Abholstelle live mit Token HTTP 200. |
+| Nächster Schritt | Ernesto setzt COS-039 erneut auf „Geprüft“, danach setzt Claude den Auftrag auf live. |
+| Offene Entscheidung | keine |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen. |
-| Prüfstand | offen: Upload, Abholung und Inhaltsmodus lokal getestet (Test-COS, Git-Kopie mit main/prod); Prüfung auf Vorprod durch Ernesto steht aus. |
-| Site-Stand | veröffentlicht: COS-039 auf Vorprod (7c66e3c, Action erfolgreich); live unverändert prod 1bda85a bis zur Freigabe. |
+| Prüfstand | geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 41f3bd3 bestätigt. |
+| Site-Stand | veröffentlicht: COS-039 als prod 41f3bd3 mit erfolgreicher Action 48952679311 und bestätigter Live-Version. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | Vorprod 7c66e3c; prod 1bda85a |
+| Site-Version | prod 41f3bd3 / 2026-12-12T08:31:30Z |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-039 |
 
 ## Belege
+Freigabe COS-038/COS-039 (2026-12-12, Claude auf Ernestos Anweisung):
+ERGEBNIS: veröffentlicht – Commit 233e0a0, Action-Lauf 48952534174: success, https://www.heger.earth/cos/ HTTP 401 (Chief of Staff)
+ERGEBNIS: veröffentlicht – Commit 41f3bd3, Action-Lauf 48952679311: success, http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 41f3bd3242a860cb825d582642372eb5aa0cd2f0
+Hermes versuchte parallel (auto) die Freigabe von 7c66e3c: „prod ist kein Vorgänger von 7c66e3c“ – nichts geändert; COS-039 dadurch zurück auf pruefung, auto_start ausgeschaltet. ?abholen=liste mit Token: HTTP 200, ohne: 401; .user.ini 403.
+
 
 ### COS-038/COS-039 umgesetzt, 2026-12-12T08:10:15+01:00
 
