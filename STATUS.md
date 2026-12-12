@@ -5,6 +5,29 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Feld | Wert |
 |---|---|
 | Projekt | Rezepte |
+| Arbeitsstatus | aktiv; COS-042 aus PDF eingetragen und lokal geprüft, Veröffentlichung ausstehend. |
+| Letzte Statusaktualisierung | 2026-12-12T10:34:22+01:00 |
+| Zuletzt erledigt | COS-042: Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa für 2 Personen aus PDF wörtlich übertragen; Rezeptfoto übernommen. |
+| Nächster Schritt | COS-042 über --inhalt veröffentlichen und im COS als live melden. |
+| Offene Entscheidung | keine |
+| Inhaltsstand | geprüft: Elf Rezepte lokal; neues Gratin für 2 Personen mit 21 Zutaten, 5 Schritten und automatisch zugeordneten Kategorien gemüse/vegetarisch. |
+| Prüfstand | geprüft: PDF-Text und Seitenbild abgeglichen, Foto geprüft, Ordner-Probe erfolgreich und Build mit elf Rezepten fehlerfrei. |
+| Site-Stand | offen: COS-042 nur lokal geprüft; zuletzt belegte Veröffentlichung COS-041 als prod be5d099. |
+| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
+| Site-Version | prod be5d099 |
+| Site-URL | http://heger.earth/rezepte/ |
+| Zuletzt aktualisiert durch | Hermes, COS-042 |
+
+## Belege
+
+### COS-042 Import, 2026-12-12T10:34:22+01:00
+
+Upload 20261212-103243-861e; Quelle KARTOFFEL_KUERBIS_GRATIN_MEN_S_HEALTH_2026-12-09-2.pdf. Original per Importskript nach pdf/ verschoben; nur Rezeptdaten und extrahiertes Foto zur Veröffentlichung. PDF nennt 2 Personen; keine Gesamtzeit angegeben, nichts geschätzt. Mengen und fünf Schritte wörtlich abgeschrieben; einzig offensichtlichen Trennfehler „Kartoffelund“ zu „Kartoffel- und“ korrigiert. Kategorien automatisch gemüse/vegetarisch. Foto mit Seitenbild verglichen. Ordner-Probe erfolgreich, Eintrag zurückgelesen, Build erfolgreich: 11 Rezepte, 81008 Bytes.
+
+ERGEBNIS: eingetragen – kartoffel-kuerbis-gratin-mit-umami-topping-und-birnensalsa („Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa“, 2 Personen, 21 Zutaten, 5 Schritte, Kategorie gemüse/vegetarisch). Jetzt prüfen und mit ./veroeffentlichen.sh veröffentlichen.
+
+Vorheriger Tabellenstand (COS-041, historisch):
+
 | Arbeitsstatus | aktiv; COS-041 von Ernesto geprüft, live freigegeben und im COS als live bestätigt. |
 | Letzte Statusaktualisierung | 2026-12-12T10:26:51+01:00 |
 | Zuletzt erledigt | COS-041: Upload ohne multipart (Webhoster-Sperre), PDF als Base64 im Formular; prod be5d099 freigegeben. |
@@ -18,7 +41,6 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-039 |
 
-## Belege
 COS-041 Freigabe: ERGEBNIS: veröffentlicht – Commit be5d099, Action-Lauf 48957575346: success, http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt be5d09921ae56681bfdae58459a41d3c53c1b494
 COS-041 Vorprod: ERGEBNIS: veröffentlicht – Commit 09b3d9d, Action-Lauf 48957102933: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 09b3d9d5cd758201fac1e1ab59d0078ea49f4184
 COS-041: Live-Upload brach ab („Safari kann die Seite nicht öffnen … Verbindung beendet“). Befund: der Webhoster beantwortet jede multipart/form-data-Anfrage auf www.heger.earth mit Apache-403 (auch /cos/, auch ohne Datei); urlencoded und Rohdaten erreichen PHP (401). Lokal (php -S) nicht nachstellbar.

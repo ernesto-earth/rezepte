@@ -787,5 +787,115 @@
   ],
   "pdf": "",
   "added": "2026-11-06"
+ },
+ {
+  "id": "kartoffel-kuerbis-gratin-mit-umami-topping-und-birnensalsa",
+  "title": "Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa",
+  "subtitle": "",
+  "image": "img/kartoffel-kuerbis-gratin-mit-umami-topping-und-birnensalsa.jpg",
+  "alt": "Kartoffel-Kürbis-Gratin mit Umami-Topping und Birnensalsa",
+  "tags": [
+   "Gemüse",
+   "Vegetarisch"
+  ],
+  "categories": [
+   "gemüse",
+   "vegetarisch"
+  ],
+  "portions": "2 Personen",
+  "time": "Gesamtzeit nicht angegeben",
+  "timeShort": "",
+  "author": "",
+  "source": "Men's Health, Dezember 2026 · Rezepte aus „Vegan low Budget“ von Sebastian Copien & Niko Rittenau",
+  "ingredients": [
+   {
+    "h": "SAHNECREME"
+   },
+   {
+    "t": "800 ml Sojadrink mit Calcium"
+   },
+   {
+    "t": "30 g Speisestärke"
+   },
+   {
+    "t": "60 g Cashewbruch"
+   },
+   {
+    "t": "80 g geschälte Kartoffeln"
+   },
+   {
+    "t": "30 g Würzhefeflocken"
+   },
+   {
+    "t": "40 g Weizenmehl (Type 405)"
+   },
+   {
+    "t": "1 TL Salz"
+   },
+   {
+    "t": "1 Prise geriebene Muskatnuss"
+   },
+   {
+    "h": "GRATIN"
+   },
+   {
+    "t": "600 g vorwiegend festkochende Kartoffeln (geschält 550 g)"
+   },
+   {
+    "t": "450 g Butternut-Kürbis (entkernt und geschält 320 g)"
+   },
+   {
+    "h": "TOPPING"
+   },
+   {
+    "t": "100 g Zwiebeln, gewürfelt"
+   },
+   {
+    "t": "100 g Räuchertofu, grob zerbröselt"
+   },
+   {
+    "t": "1 EL Olivenöl"
+   },
+   {
+    "t": "40 g Kürbiskerne"
+   },
+   {
+    "t": "Salz und Pfeffer aus der Mühle"
+   },
+   {
+    "h": "SALSA"
+   },
+   {
+    "t": "4–5 Stängel glatte Petersilie (10 g), fein geschnitten"
+   },
+   {
+    "t": "2–3 Stängel Dill (5 g), geschnitten"
+   },
+   {
+    "t": "100 g Birne, geschält, entkernt, fein gewürfelt (82 g)"
+   },
+   {
+    "t": "1 TL fein abgeriebene Biozitronenschale"
+   },
+   {
+    "t": "20 ml Zitronensaft"
+   },
+   {
+    "h": "AUSSERDEM"
+   },
+   {
+    "t": "2 kleine Auflaufformen (ca. 12 × 10 × 6 cm)"
+   }
+  ],
+  "tip": "",
+  "steps": [
+   "Für die Sahnecreme alle Zutaten im leistungsstarken Mixer glatt mixen. In eine beschichtete Pfanne geben und unter ständigem Rühren sanft einkochen lassen, bis eine dicke Creme entstanden ist. Backofen auf 150 Grad Umluft vorheizen.",
+   "Kartoffeln schälen, in dünne Scheiben hobeln, in kaltes Wasser legen. Kürbis in Scheiben schneiden (3 mm) und salzen, sodass er Wasser zieht. Nach 10 Minuten abbrausen und abtupfen.",
+   "Kartoffeln in ein Sieb abgießen, mit Kürbis zur Sahnecreme geben und vermengen. Kartoffel- und Kürbisscheiben im Wechsel etwa 4 cm hoch in die Auflaufformen schichten, restliche Sahnecreme darübergießen – zum Rand sollte 1 cm Platz sein. Formen auf den Tisch klopfen, damit sich die Creme gleichmäßig verteilt. 60 Minuten backen, in den letzten 5 Minuten Grillfunktion dazuschalten, damit die Gratins schön bräunen.",
+   "Fürs Topping Zwiebeln mit Tofu und Öl mixen, auf ein Backblech geben, im Ofen 15 Minuten mitbacken. Kürbiskerne zugeben und noch mal 10 Minuten backen. Rausnehmen und würzen.",
+   "Zutaten für die Salsa mischen. Gratin aus dem Ofen nehmen und 10 Minuten ruhen lassen. Mit Topping und Birnensalsa anrichten."
+  ],
+  "pdf": "Rezepte/pdf/KARTOFFEL_KUERBIS_GRATIN_MEN_S_HEALTH_2026-12-09-2.pdf",
+  "added": "2026-12-12"
  }
 ]
