@@ -6,19 +6,20 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 |---|---|
 | Projekt | Rezepte |
 | Arbeitsstatus | aktiv; COS-040 (Link und PDF als getrennte Bereiche, ohne Personen/Kategorie) umgesetzt, wartet auf Prüfung auf Vorprod. |
-| Letzte Statusaktualisierung | 2026-12-12T09:53:15+01:00 |
+| Letzte Statusaktualisierung | 2026-12-12T09:54:40+01:00 |
 | Zuletzt erledigt | COS-040: „Neues Rezept“ mit eigenen Bereichen „Aus Link“ und „Aus PDF“ (Button „Übernehmen“); Personen und Kategorie beim Upload entfernt; Hermes-Regel angepasst. |
 | Nächster Schritt | Ernesto prüft COS-040 auf Vorprod (Bearbeiten → Neues Rezept) und setzt „Geprüft“. |
 | Offene Entscheidung | Abnahme COS-040 durch Ernesto auf Vorprod. |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen. |
 | Prüfstand | offen: PHP-Syntax und Build fehlerfrei, Link- und PDF-Übergabe lokal getestet; Prüfung auf Vorprod durch Ernesto steht aus. |
-| Site-Stand | offen: COS-040 wird auf Vorprod veröffentlicht; live unverändert prod 41f3bd3 bis zur Freigabe. |
+| Site-Stand | veröffentlicht: COS-040 auf Vorprod (7948f45, Action erfolgreich); live unverändert prod 41f3bd3 bis zur Freigabe. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod 41f3bd3 / 2026-12-12T08:31:30Z; Vorprod folgt mit COS-040 |
+| Site-Version | Vorprod 7948f45; prod 41f3bd3 |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-039 |
 
 ## Belege
+COS-040 Vorprod: ERGEBNIS: veröffentlicht – Commit 7948f45, Action-Lauf 48954668790: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 7948f4572b02663858a5e1768d367b36d16bc1e6
 Freigabe COS-038/COS-039 (2026-12-12, Claude auf Ernestos Anweisung):
 ERGEBNIS: veröffentlicht – Commit 233e0a0, Action-Lauf 48952534174: success, https://www.heger.earth/cos/ HTTP 401 (Chief of Staff)
 ERGEBNIS: veröffentlicht – Commit 41f3bd3, Action-Lauf 48952679311: success, http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 41f3bd3242a860cb825d582642372eb5aa0cd2f0
