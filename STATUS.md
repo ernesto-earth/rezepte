@@ -12,13 +12,14 @@ Alleinige aktuelle Statusquelle dieses registrierten Projekts. Historische Abnah
 | Offene Entscheidung | Abnahme COS-041 durch Ernesto auf Vorprod. |
 | Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen. |
 | Prüfstand | offen: Webhoster-Sperre belegt (multipart 403), neuer Weg kommt an (401 ohne Anmeldung); lokal PDF bytegleich übergeben; Vorprod-Prüfung steht aus. |
-| Site-Stand | offen: COS-041 wird auf Vorprod veröffentlicht; live prod af33566 (Upload dort defekt). |
+| Site-Stand | veröffentlicht: COS-041 auf Vorprod (09b3d9d, Action erfolgreich); live prod af33566 (Upload dort defekt) bis zur Freigabe. |
 | Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod af33566 / 2026-12-12T09:08:45Z; Vorprod folgt mit COS-041 |
+| Site-Version | Vorprod 09b3d9d; prod af33566 |
 | Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
 | Zuletzt aktualisiert durch | Claude, COS-039 |
 
 ## Belege
+COS-041 Vorprod: ERGEBNIS: veröffentlicht – Commit 09b3d9d, Action-Lauf 48957102933: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 09b3d9d5cd758201fac1e1ab59d0078ea49f4184
 COS-041: Live-Upload brach ab („Safari kann die Seite nicht öffnen … Verbindung beendet“). Befund: der Webhoster beantwortet jede multipart/form-data-Anfrage auf www.heger.earth mit Apache-403 (auch /cos/, auch ohne Datei); urlencoded und Rohdaten erreichen PHP (401). Lokal (php -S) nicht nachstellbar.
 COS-040 Freigabe: ERGEBNIS: veröffentlicht – Commit af33566, Action-Lauf 48956045027: success, http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt af33566d69f1ff5a9068e4e3fb34816ca1d99214
 COS-040 Vorprod: ERGEBNIS: veröffentlicht – Commit 7948f45, Action-Lauf 48954668790: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 7948f4572b02663858a5e1768d367b36d16bc1e6
