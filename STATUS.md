@@ -34,18 +34,18 @@ ERGEBNIS: eingetragen – kartoffel-kuerbis-gratin-mit-umami-topping-und-birnens
 
 Vorheriger Tabellenstand (COS-041, historisch):
 
-| Arbeitsstatus | aktiv; COS-041 von Ernesto geprüft, live freigegeben und im COS als live bestätigt. |
-| Letzte Statusaktualisierung | 2026-12-12T10:26:51+01:00 |
-| Zuletzt erledigt | COS-041: Upload ohne multipart (Webhoster-Sperre), PDF als Base64 im Formular; prod be5d099 freigegeben. |
-| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
-| Offene Entscheidung | keine |
-| Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen. |
-| Prüfstand | geprüft: Ernesto hat den PDF-Upload auf Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt be5d099 bestätigt. |
-| Site-Stand | veröffentlicht: COS-041 als prod be5d099 mit erfolgreicher Action 48957575346 und bestätigter Live-Version. |
-| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod be5d099 |
-| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
-| Zuletzt aktualisiert durch | Claude, COS-039 |
+- Arbeitsstatus: aktiv; COS-041 von Ernesto geprüft, live freigegeben und im COS als live bestätigt.
+- Letzte Statusaktualisierung: 2026-12-12T10:26:51+01:00
+- Zuletzt erledigt: COS-041: Upload ohne multipart (Webhoster-Sperre), PDF als Base64 im Formular; prod be5d099 freigegeben.
+- Nächster Schritt: Kein offener Schritt – alles Beauftragte ist erledigt.
+- Offene Entscheidung: keine
+- Inhaltsstand: geprüft: Zehn Rezepte unverändert; COS-038/039 ändern nur Bearbeiten-Seite, Skripte, Deployment und Anleitungen.
+- Prüfstand: geprüft: Ernesto hat den PDF-Upload auf Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt be5d099 bestätigt.
+- Site-Stand: veröffentlicht: COS-041 als prod be5d099 mit erfolgreicher Action 48957575346 und bestätigter Live-Version.
+- Site-Projekt-ID: GitHub ernesto-earth/rezepte
+- Site-Version: prod be5d099
+- Site-URL: http://heger.earth/rezepte/ (Link auch als .webloc im Ordner)
+- Zuletzt aktualisiert durch: Claude, COS-039
 
 COS-041 Freigabe: ERGEBNIS: veröffentlicht – Commit be5d099, Action-Lauf 48957575346: success, http://heger.earth/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt be5d09921ae56681bfdae58459a41d3c53c1b494
 COS-041 Vorprod: ERGEBNIS: veröffentlicht – Commit 09b3d9d, Action-Lauf 48957102933: success, http://heger.earth/vorprod/rezepte/ HTTP 200 am geprüften Ziel, version.json bestätigt 09b3d9d5cd758201fac1e1ab59d0078ea49f4184
@@ -68,19 +68,19 @@ ERGEBNIS: veröffentlicht – Commit 7c66e3c, Action-Lauf 48945485272: success, 
 
 Vorheriger Tabellenstand (Hermes, stündlicher Abgleich):
 
-| Projekt | Rezepte |
-| Arbeitsstatus | aktiv; COS-037 von Ernesto geprüft, erfolgreich live freigegeben und im COS als live bestätigt. |
-| Letzte Statusaktualisierung | 2026-12-11T19:00:24+01:00 |
-| Zuletzt erledigt | 2026-12-11: Über die Bearbeiten-Seite: Neues Rezept „Omas Schweinsbraten“ (omas-schweinsbraten), 4 Personen / Rezept „Omas Schweinsbraten“ (omas-schweinsbraten) entfernt (siehe AENDERUNGEN.md). Davor COS-037: Geprüften Commit 1bda85a nach prod freigegeben; Action 48838326501 erfolgreich, Live-Version bestätigt und COS auf live gesetzt. |
-| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
-| Offene Entscheidung | keine |
-| Inhaltsstand | geprüft: Lokal zehn Rezepte nach Abgleich der Löschung 166694c; Freigabe betrifft exakt 1bda85a, nicht diesen neueren Datencommit. |
-| Prüfstand | geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 1bda85a6a278d6e3c792048a3a2bf35af155d6b3 bestätigt. |
-| Site-Stand | veröffentlicht: COS-037 als prod 1bda85a mit erfolgreicher Action 48838326501 und bestätigter Live-Version. |
-| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | Commit 166694c (Bearbeitung über die Seite) und Nachfolger in ernesto-earth/rezepte (main); 10 Rezepte |
-| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
-| Zuletzt aktualisiert durch | Hermes, stündlicher Abgleich (aenderungen-abholen.mjs) |
+- Projekt: Rezepte
+- Arbeitsstatus: aktiv; COS-037 von Ernesto geprüft, erfolgreich live freigegeben und im COS als live bestätigt.
+- Letzte Statusaktualisierung: 2026-12-11T19:00:24+01:00
+- Zuletzt erledigt: 2026-12-11: Über die Bearbeiten-Seite: Neues Rezept „Omas Schweinsbraten“ (omas-schweinsbraten), 4 Personen / Rezept „Omas Schweinsbraten“ (omas-schweinsbraten) entfernt (siehe AENDERUNGEN.md). Davor COS-037: Geprüften Commit 1bda85a nach prod freigegeben; Action 48838326501 erfolgreich, Live-Version bestätigt und COS auf live gesetzt.
+- Nächster Schritt: Kein offener Schritt – alles Beauftragte ist erledigt.
+- Offene Entscheidung: keine
+- Inhaltsstand: geprüft: Lokal zehn Rezepte nach Abgleich der Löschung 166694c; Freigabe betrifft exakt 1bda85a, nicht diesen neueren Datencommit.
+- Prüfstand: geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 1bda85a6a278d6e3c792048a3a2bf35af155d6b3 bestätigt.
+- Site-Stand: veröffentlicht: COS-037 als prod 1bda85a mit erfolgreicher Action 48838326501 und bestätigter Live-Version.
+- Site-Projekt-ID: GitHub ernesto-earth/rezepte
+- Site-Version: Commit 166694c (Bearbeitung über die Seite) und Nachfolger in ernesto-earth/rezepte (main); 10 Rezepte
+- Site-URL: http://heger.earth/rezepte/ (Link auch als .webloc im Ordner)
+- Zuletzt aktualisiert durch: Hermes, stündlicher Abgleich (aenderungen-abholen.mjs)
 
 ### Erfolgreiche Freigabe COS-037, 2026-12-11T17:38:48+00:00
 
@@ -90,21 +90,19 @@ ERGEBNIS: veröffentlicht – Commit 1bda85a, Action-Lauf 48838326501: success, 
 
 Vorheriger Tabellenstand (historisch):
 
-| Feld | Wert |
-|---|---|
-| Projekt | Rezepte |
-| Arbeitsstatus | aktiv; COS-037 (Rezepte löschen) umgesetzt, wartet auf Prüfung auf Vorprod. |
-| Letzte Statusaktualisierung | 2026-12-11T18:31:17+01:00 |
-| Zuletzt erledigt | COS-037: Bearbeiten-Seite kann Rezepte nach Bestätigung löschen (Eintrag und Foto, ein Commit, Weg wie Speichern); README und .hermes.md ergänzt. |
-| Nächster Schritt | Ernesto prüft COS-037 auf Vorprod (Bearbeiten → Rezept → „Rezept löschen“) und setzt „Geprüft“. |
-| Offene Entscheidung | Abnahme COS-037 durch Ernesto auf Vorprod. |
-| Inhaltsstand | geprüft: Elf Rezepte auf main (inkl. Seitenbearbeitung 7b5c95d Omas Schweinsbraten, live noch nicht enthalten). |
-| Prüfstand | offen: Build fehlerfrei, Löschen lokal gegen nachgebildete GitHub-API getestet (main=prod, main voraus, nur main, Vorprod); Vorprod-Prüfung steht aus. |
-| Site-Stand | veröffentlicht: COS-037 auf Vorprod (1bda85a, Action erfolgreich); live unverändert prod 9466d63 bis zur Freigabe. |
-| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | Vorprod 1bda85a; prod 9466d63 / 2026-12-11T17:23:47Z |
-| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
-| Zuletzt aktualisiert durch | Claude, COS-037 |
+- Projekt: Rezepte
+- Arbeitsstatus: aktiv; COS-037 (Rezepte löschen) umgesetzt, wartet auf Prüfung auf Vorprod.
+- Letzte Statusaktualisierung: 2026-12-11T18:31:17+01:00
+- Zuletzt erledigt: COS-037: Bearbeiten-Seite kann Rezepte nach Bestätigung löschen (Eintrag und Foto, ein Commit, Weg wie Speichern); README und .hermes.md ergänzt.
+- Nächster Schritt: Ernesto prüft COS-037 auf Vorprod (Bearbeiten → Rezept → „Rezept löschen“) und setzt „Geprüft“.
+- Offene Entscheidung: Abnahme COS-037 durch Ernesto auf Vorprod.
+- Inhaltsstand: geprüft: Elf Rezepte auf main (inkl. Seitenbearbeitung 7b5c95d Omas Schweinsbraten, live noch nicht enthalten).
+- Prüfstand: offen: Build fehlerfrei, Löschen lokal gegen nachgebildete GitHub-API getestet (main=prod, main voraus, nur main, Vorprod); Vorprod-Prüfung steht aus.
+- Site-Stand: veröffentlicht: COS-037 auf Vorprod (1bda85a, Action erfolgreich); live unverändert prod 9466d63 bis zur Freigabe.
+- Site-Projekt-ID: GitHub ernesto-earth/rezepte
+- Site-Version: Vorprod 1bda85a; prod 9466d63 / 2026-12-11T17:23:47Z
+- Site-URL: http://heger.earth/rezepte/ (Link auch als .webloc im Ordner)
+- Zuletzt aktualisiert durch: Claude, COS-037
 
 ### COS-037 Rezepte löschen, 2026-12-11T18:31:17+01:00
 
@@ -114,19 +112,19 @@ ERGEBNIS: veröffentlicht – Commit 1bda85a, Action-Lauf 48836919766: success, 
 
 Vorheriger Tabellenstand (Hermes, COS-036 live):
 
-| Projekt | Rezepte |
-| Arbeitsstatus | aktiv; COS-036 von Ernesto auf Vorprod geprüft und erfolgreich live freigegeben. |
-| Letzte Statusaktualisierung | 2026-12-11T18:25:14+01:00 |
-| Zuletzt erledigt | COS-036: Geprüften Commit 9466d63 nach prod freigegeben; Action 48835731432 erfolgreich, Live-Version bestätigt und COS auf live gesetzt. |
-| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
-| Offene Entscheidung | keine |
-| Inhaltsstand | geprüft: Lokal elf Rezepte nach Abgleich der Seitenbearbeitung 7b5c95d; COS-036-Freigabe betrifft exakt 9466d63, nicht diesen neueren Datencommit. |
-| Prüfstand | geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 9466d639064ba15cded92aaaeafe6e58f7806fcc bestätigt. |
-| Site-Stand | veröffentlicht: COS-036 als prod 9466d63 mit erfolgreicher Action 48835731432 und bestätigter Live-Version. |
-| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod 9466d63 / 2026-12-11T17:23:47.050Z |
-| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
-| Zuletzt aktualisiert durch | Hermes, COS-036 |
+- Projekt: Rezepte
+- Arbeitsstatus: aktiv; COS-036 von Ernesto auf Vorprod geprüft und erfolgreich live freigegeben.
+- Letzte Statusaktualisierung: 2026-12-11T18:25:14+01:00
+- Zuletzt erledigt: COS-036: Geprüften Commit 9466d63 nach prod freigegeben; Action 48835731432 erfolgreich, Live-Version bestätigt und COS auf live gesetzt.
+- Nächster Schritt: Kein offener Schritt – alles Beauftragte ist erledigt.
+- Offene Entscheidung: keine
+- Inhaltsstand: geprüft: Lokal elf Rezepte nach Abgleich der Seitenbearbeitung 7b5c95d; COS-036-Freigabe betrifft exakt 9466d63, nicht diesen neueren Datencommit.
+- Prüfstand: geprüft: Ernesto hat Vorprod abgenommen; Freigabeskript erfolgreich, Prod HTTP 200 und version.json exakt 9466d639064ba15cded92aaaeafe6e58f7806fcc bestätigt.
+- Site-Stand: veröffentlicht: COS-036 als prod 9466d63 mit erfolgreicher Action 48835731432 und bestätigter Live-Version.
+- Site-Projekt-ID: GitHub ernesto-earth/rezepte
+- Site-Version: prod 9466d63 / 2026-12-11T17:23:47.050Z
+- Site-URL: http://heger.earth/rezepte/ (Link auch als .webloc im Ordner)
+- Zuletzt aktualisiert durch: Hermes, COS-036
 
 ### Erfolgreiche Freigabe COS-036, 2026-12-11T18:25:14+01:00
 
@@ -136,21 +134,19 @@ ERGEBNIS: veröffentlicht – Commit 9466d63, Action-Lauf 48835731432: success, 
 
 Vorherige Tabellenwerte (historisch):
 
-| Feld | Wert |
-|---|---|
-| Projekt | Rezepte |
-| Arbeitsstatus | aktiv; COS-036 umgesetzt, wartet auf Prüfung auf Vorprod (heger.earth/vorprod/rezepte/). |
-| Letzte Statusaktualisierung | 2026-12-11T17:46:08+01:00 |
-| Zuletzt erledigt | COS-036: Drei Wege für neue Rezepte – Bearbeiten-Seite übernimmt Links ins Formular, rezept-neu.mjs pdf legt Entwürfe aus PDFs an, Link ohne Rezeptdaten ergibt Entwurf; Nachbesserung: Microdata-Rezepte (ichkoche.at) und Chefkoch-Fotos werden gelesen. |
-| Nächster Schritt | Ernesto prüft COS-036 auf Vorprod (Bearbeiten → Neues Rezept → „Von Link übernehmen“) und setzt „Geprüft“. |
-| Offene Entscheidung | Abnahme COS-036 durch Ernesto auf Vorprod. |
-| Inhaltsstand | geprüft: Zehn Rezepte unverändert; COS-036 ändert nur Bearbeiten-Seite, Skript und Anleitungen. |
-| Prüfstand | offen: Build fehlerfrei, Link-Übernahme mit ichkoche.at und Chefkoch lokal getestet; Prüfung auf Vorprod durch Ernesto steht aus. |
-| Site-Stand | veröffentlicht: COS-036 auf Vorprod (9466d63, Action erfolgreich); live unverändert prod 6ec4cbe bis zur Freigabe. |
-| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | Vorprod 9466d63 / 2026-12-11T16:44:53Z; prod 6ec4cbe |
-| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
-| Zuletzt aktualisiert durch | Claude, COS-036 |
+- Projekt: Rezepte
+- Arbeitsstatus: aktiv; COS-036 umgesetzt, wartet auf Prüfung auf Vorprod (heger.earth/vorprod/rezepte/).
+- Letzte Statusaktualisierung: 2026-12-11T17:46:08+01:00
+- Zuletzt erledigt: COS-036: Drei Wege für neue Rezepte – Bearbeiten-Seite übernimmt Links ins Formular, rezept-neu.mjs pdf legt Entwürfe aus PDFs an, Link ohne Rezeptdaten ergibt Entwurf; Nachbesserung: Microdata-Rezepte (ichkoche.at) und Chefkoch-Fotos werden gelesen.
+- Nächster Schritt: Ernesto prüft COS-036 auf Vorprod (Bearbeiten → Neues Rezept → „Von Link übernehmen“) und setzt „Geprüft“.
+- Offene Entscheidung: Abnahme COS-036 durch Ernesto auf Vorprod.
+- Inhaltsstand: geprüft: Zehn Rezepte unverändert; COS-036 ändert nur Bearbeiten-Seite, Skript und Anleitungen.
+- Prüfstand: offen: Build fehlerfrei, Link-Übernahme mit ichkoche.at und Chefkoch lokal getestet; Prüfung auf Vorprod durch Ernesto steht aus.
+- Site-Stand: veröffentlicht: COS-036 auf Vorprod (9466d63, Action erfolgreich); live unverändert prod 6ec4cbe bis zur Freigabe.
+- Site-Projekt-ID: GitHub ernesto-earth/rezepte
+- Site-Version: Vorprod 9466d63 / 2026-12-11T16:44:53Z; prod 6ec4cbe
+- Site-URL: http://heger.earth/rezepte/ (Link auch als .webloc im Ordner)
+- Zuletzt aktualisiert durch: Claude, COS-036
 
 ### COS-036 Nachbesserung Link-Übernahme, 2026-12-11T17:46:08+01:00
 
@@ -166,21 +162,19 @@ Drei Wege für neue Rezepte (Eingabe, Web-Link, PDF). `bearbeiten/index.php`: Fe
 
 Vorherige Tabellenwerte (vor COS-036):
 
-| Feld | Wert |
-|---|---|
-| Projekt | Rezepte |
-| Arbeitsstatus | aktiv; seit E-035 Vorprod (heger.earth/vorprod/rezepte/) und Prod (heger.earth/rezepte/), beide live. |
-| Letzte Statusaktualisierung | 2026-12-10T22:04:52+01:00 |
-| Zuletzt erledigt | COS-035: Von Ernesto geprüften Commit 6ec4cbe erfolgreich nach prod freigegeben; COS auf live gesetzt. |
-| Nächster Schritt | Kein offener Schritt – alles Beauftragte ist erledigt. |
-| Offene Entscheidung | keine |
-| Inhaltsstand | geprüft: Zehn Rezepte unverändert; am 17.11.2026 wurden ausschließlich Kopfleiste und Stildatei geändert, keine Rezeptdaten. |
-| Prüfstand | geprüft: Freigabeskript für 6ec4cbe erfolgreich; Prod HTTP 200 und version.json 552b7c7 mit identischen Seitendateien bestätigt. |
-| Site-Stand | veröffentlicht: COS-035 mit prod 6ec4cbe bestätigt; keine neue Action nötig, da die ausgelieferten Seitendateien unverändert sind. |
-| Site-Projekt-ID | GitHub ernesto-earth/rezepte |
-| Site-Version | prod 6ec4cbe; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z |
-| Site-URL | http://heger.earth/rezepte/ (Link auch als .webloc im Ordner) |
-| Zuletzt aktualisiert durch | Hermes, COS-035 |
+- Projekt: Rezepte
+- Arbeitsstatus: aktiv; seit E-035 Vorprod (heger.earth/vorprod/rezepte/) und Prod (heger.earth/rezepte/), beide live.
+- Letzte Statusaktualisierung: 2026-12-10T22:04:52+01:00
+- Zuletzt erledigt: COS-035: Von Ernesto geprüften Commit 6ec4cbe erfolgreich nach prod freigegeben; COS auf live gesetzt.
+- Nächster Schritt: Kein offener Schritt – alles Beauftragte ist erledigt.
+- Offene Entscheidung: keine
+- Inhaltsstand: geprüft: Zehn Rezepte unverändert; am 17.11.2026 wurden ausschließlich Kopfleiste und Stildatei geändert, keine Rezeptdaten.
+- Prüfstand: geprüft: Freigabeskript für 6ec4cbe erfolgreich; Prod HTTP 200 und version.json 552b7c7 mit identischen Seitendateien bestätigt.
+- Site-Stand: veröffentlicht: COS-035 mit prod 6ec4cbe bestätigt; keine neue Action nötig, da die ausgelieferten Seitendateien unverändert sind.
+- Site-Projekt-ID: GitHub ernesto-earth/rezepte
+- Site-Version: prod 6ec4cbe; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z
+- Site-URL: http://heger.earth/rezepte/ (Link auch als .webloc im Ordner)
+- Zuletzt aktualisiert durch: Hermes, COS-035
 
 ### Erfolgreiche Freigabe COS-035, 2026-12-10T22:04:52+01:00
 
@@ -190,14 +184,14 @@ ERGEBNIS: veröffentlicht – Commit 6ec4cbe, keine Action ausgelöst (nur Datei
 
 Vorherige Tabellenwerte (historisch):
 
-| Letzte Statusaktualisierung | 2026-12-10T21:51:36+01:00 |
-| Zuletzt erledigt | COS-034: Geprüften Commit 4e1fc95 erfolgreich nach prod freigegeben und COS-Status live zurückgelesen; COS-035 bleibt auf Vorprod. |
-| Nächster Schritt | COS-035 auf Vorprod prüfen und freigeben (Ernesto). |
-| Offene Entscheidung | Fachliche Abnahme und Live-Freigabe von COS-035 durch Ernesto offen. |
-| Prüfstand | geprüft: Freigabeskript für 4e1fc95 erfolgreich; Prod HTTP 200 und version.json 552b7c7 mit identischen Seitendateien bestätigt. |
-| Site-Stand | veröffentlicht: COS-034 mit prod 4e1fc95 bestätigt; keine neue Action nötig, da die ausgelieferten Seitendateien unverändert sind. |
-| Site-Version | prod 4e1fc95; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z |
-| Zuletzt aktualisiert durch | Hermes, COS-034 |
+- Letzte Statusaktualisierung: 2026-12-10T21:51:36+01:00
+- Zuletzt erledigt: COS-034: Geprüften Commit 4e1fc95 erfolgreich nach prod freigegeben und COS-Status live zurückgelesen; COS-035 bleibt auf Vorprod.
+- Nächster Schritt: COS-035 auf Vorprod prüfen und freigeben (Ernesto).
+- Offene Entscheidung: Fachliche Abnahme und Live-Freigabe von COS-035 durch Ernesto offen.
+- Prüfstand: geprüft: Freigabeskript für 4e1fc95 erfolgreich; Prod HTTP 200 und version.json 552b7c7 mit identischen Seitendateien bestätigt.
+- Site-Stand: veröffentlicht: COS-034 mit prod 4e1fc95 bestätigt; keine neue Action nötig, da die ausgelieferten Seitendateien unverändert sind.
+- Site-Version: prod 4e1fc95; ausgeliefert 552b7c7 / 2026-11-18T19:49:41.449Z
+- Zuletzt aktualisiert durch: Hermes, COS-034
 
 ### Erfolgreiche Freigabe COS-034, 2026-12-10T21:51:36+01:00
 
@@ -207,14 +201,14 @@ ERGEBNIS: veröffentlicht – Commit 4e1fc95, keine Action ausgelöst (nur Datei
 
 Vorherige Tabellenwerte (historisch, einschließlich bisherigem Zukunftszeitstempel):
 
-| Letzte Statusaktualisierung | 2026-12-10T21:58:00+01:00 |
-| Zuletzt erledigt | 2026-12-10 (COS-035): Live-Versionsprüfung in veroeffentlichen.sh akzeptiert jeden Commit mit identischen Seitendateien (Fehlalarm bei Freigabe COS-034). Davor COS-034: gemeinsame Regeln Claude/Hermes, prod = 4e1fc95. |
-| Nächster Schritt | COS-034 erneut auf „Geprüft“ setzen (Hermes schließt die Freigabe ab), danach COS-035 auf Vorprod prüfen und freigeben (Ernesto). |
-| Offene Entscheidung | keine |
-| Prüfstand | geprüft: Deployment-Tests und Seitenbau in den Actions bestanden; Prod-Deploy 44373888793 am 18.11.2026 success (Versionsprüfung im Workflow). |
-| Site-Stand | veröffentlicht: http://heger.earth/rezepte/ aus prod 4e1fc95, Seitendateien identisch mit dem ausgelieferten 552b7c7; Vorprod http://heger.earth/vorprod/rezepte/. |
-| Site-Version | Commit 552b7c7 (Bearbeitung über die Seite) und Nachfolger in ernesto-earth/rezepte (main); 10 Rezepte |
-| Zuletzt aktualisiert durch | Claude (Mac Studio), COS-035 |
+- Letzte Statusaktualisierung: 2026-12-10T21:58:00+01:00
+- Zuletzt erledigt: 2026-12-10 (COS-035): Live-Versionsprüfung in veroeffentlichen.sh akzeptiert jeden Commit mit identischen Seitendateien (Fehlalarm bei Freigabe COS-034). Davor COS-034: gemeinsame Regeln Claude/Hermes, prod = 4e1fc95.
+- Nächster Schritt: COS-034 erneut auf „Geprüft“ setzen (Hermes schließt die Freigabe ab), danach COS-035 auf Vorprod prüfen und freigeben (Ernesto).
+- Offene Entscheidung: keine
+- Prüfstand: geprüft: Deployment-Tests und Seitenbau in den Actions bestanden; Prod-Deploy 44373888793 am 18.11.2026 success (Versionsprüfung im Workflow).
+- Site-Stand: veröffentlicht: http://heger.earth/rezepte/ aus prod 4e1fc95, Seitendateien identisch mit dem ausgelieferten 552b7c7; Vorprod http://heger.earth/vorprod/rezepte/.
+- Site-Version: Commit 552b7c7 (Bearbeitung über die Seite) und Nachfolger in ernesto-earth/rezepte (main); 10 Rezepte
+- Zuletzt aktualisiert durch: Claude (Mac Studio), COS-035
 
 ### Fehlalarm Versionsprüfung (COS-035), 10.12.2026
 
