@@ -35,7 +35,7 @@ Mengen werden übernommen, wie die Quelle sie angibt (fehlende bleiben leer, nic
 | **Web-Link** | „Aus Link“: Link einfügen, „Übernehmen“ | „Neues Rezept: https://… – eintragen und veröffentlichen“ |
 | **PDF** | „Aus PDF“: Datei wählen, „Übernehmen“ | PDF nach `eingang/` legen, „Neues Rezept aus eingang/<datei>.pdf“ |
 
-Alle Wege gehen **direkt live**: neue Rezepte sind reine Inhaltsänderungen (E-043). „Übernehmen“ legt den
+Alle Wege gehen **direkt live**: neue Rezepte sind reine Inhaltsänderungen (E-045). „Übernehmen“ legt den
 Upload außerhalb des Webordners ab; der Mac Studio holt ihn alle 5 Minuten ab (`cos abholen`), legt einen Auftrag mit
 „Hermes startet“ an, Hermes trägt das Rezept ein und setzt den Auftrag auf „Live“. Unter „Zuletzt übergeben“ steht die
 Auftragsnummer. Personen und Kategorie gibt man dabei nicht an: die Personenzahl kommt aus der Quelle, die Kategorie
@@ -61,14 +61,13 @@ verweist auf das PDF. Braucht `poppler` (`brew install poppler`).
 Fehlt etwas Pflichtiges, trägt das Skript nichts ein und nennt, was fehlt (`ERGEBNIS: FEHLER` bzw. `ENTWURF`).
 Vorschau ohne Änderung: `--probe`. Kategorie erzwingen: `--kategorie fleisch`.
 
-Rezepte per Auftrag sind reine Inhaltsänderungen und gehen direkt live (E-043):
+Rezepte per Auftrag sind reine Inhaltsänderungen und gehen direkt live (E-045):
 
 1. `STATUS.md` aktualisieren.
-2. **Veröffentlichen:** im Projektordner `./veroeffentlichen.sh --inhalt "COS-…: Rezept <Titel> ergänzt"` ausführen
-   (macht Hermes bzw. Claude selbst). Das Skript lehnt ab, wenn außer `claude-seite/rezepte.json`, `claude-seite/img/`
-   und `STATUS.md` etwas geändert ist, baut, committet, pusht auf `main`, stellt den Inhalt auf `prod` und prüft die
-   Live-Seite; die letzte Zeile `ERGEBNIS:` sagt, ob alles geklappt hat. Code (alles andere, auch neue Kategorien)
-   geht weiter mit `./veroeffentlichen.sh "…"` über Vorprod und `--freigeben` (siehe `.hermes.md`).
+2. **Veröffentlichen:** im Projektordner `./veroeffentlichen.sh "COS-…: Rezept <Titel> ergänzt"` ausführen
+   (macht Hermes bzw. Claude selbst). Das Skript baut, committet, pusht auf `main`, erkennt reinen Inhalt
+   (keine Code-Datei geändert), stellt ihn sofort auf `prod` und prüft die Live-Seite; die letzte Zeile `ERGEBNIS:` sagt, ob alles geklappt hat. Code (alles andere, auch neue Kategorien)
+   geht über Vorprod und `--freigeben` (siehe `.hermes.md`).
 3. Kontrolle auf github.com/ernesto-earth/rezepte unter **Actions**: grüner Haken = online, rotes X = Fehler
    (Log anklicken, siehe Fehlersuche).
 

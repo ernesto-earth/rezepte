@@ -72,7 +72,7 @@ Drei Wege (Eingabe, Web-Link, PDF), Ablauf und Regeln siehe `.hermes.md` („Neu
 `node rezept-neu.mjs link "<URL>" | ordner eingang/<name> | pdf eingang/<datei>.pdf [--personen 4] [--kategorie fleisch]
 --probe`, dann ohne `--probe`. Bei `ERGEBNIS: ENTWURF` die Meldung befolgen (wörtlich abschreiben oder Lücke melden).
 Von Hand nur, wenn der Auftrag es verlangt (Aufbau oben). Uploads von der Bearbeiten-Seite (COS-039) und reine
-Inhaltsänderungen gehen mit `./veroeffentlichen.sh --inhalt "…"` direkt live (E-043, `.hermes.md`).
+Inhaltsänderungen gehen mit `./veroeffentlichen.sh "…"` automatisch direkt live (E-045).
 
 ## Nur für Claude
 
@@ -85,6 +85,6 @@ Inhaltsänderungen gehen mit `./veroeffentlichen.sh --inhalt "…"` direkt live 
     blockiert er Datei-Änderungen im Projekt, schreibende git-Befehle, `veroeffentlichen.sh`, `rezept-neu.mjs`
     und `aenderungen-abholen.mjs`. Dann warten und Ernesto Bescheid geben, nicht umgehen.
 - Freigabe von Code nach `prod` nur auf ausdrückliche Anweisung von Ernesto und nur, wenn der Auftrag auf „Geprüft“ steht
-  (reine Inhaltsänderungen: `--inhalt`, E-043).
+  (reiner Inhalt geht automatisch direkt live, E-045).
 - Vom MacBook aus wird in `a.5. Projekte/` nichts geschrieben; Claude in der Cloud arbeitet im eigenen frischen Klon
   nach denselben Regeln (dort ohne `cos`-Zugriff: Auftragsnummer von Ernesto nennen lassen).
